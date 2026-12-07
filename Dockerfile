@@ -1,13 +1,14 @@
-# ---- Base Node Image ----
-# Use a specific version of Node.js. Alpine Linux is used for a smaller image size.
-FROM node:24-alpine AS builder
+# ---- Shared toolchain ----
+FROM node:24-alpine AS base
 WORKDIR /app
 
-# Install pnpm globally
-RUN npm install -g pnpm
+RUN npm install -g pnpm@12.28.0
 
-# Copy package.json and pnpm-lock.yaml
-COPY package.json pnpm-lock.yaml ./
+# ---- Builder Stage ----
+FROM base AS builder
+
+# Copy dependency manifests and pnpm workspace settings
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Install dependencies
 # Using --frozen-lockfile ensures that pnpm doesn't generate a new lockfile or update dependencies.
@@ -40,12 +41,9 @@ RUN pnpm build
 
 # ---- Runner Stage ----
 # This stage creates the final, minimal image for running the application.
-FROM node:24-alpine AS runner
-WORKDIR /app
+FROM base AS runner
 
-ENV NODE_ENV production
-# Install pnpm globally for the runner stage to use `pnpm start`
-RUN npm install -g pnpm
+ENV NODE_ENV=production
 
 # Set default values for runtime environment variables.
 # These can be overridden when running the container.
@@ -58,6 +56,7 @@ ENV PORT="3000"
 # Copy necessary files from the builder stage
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/pnpm-lock.yaml ./pnpm-lock.yaml
+COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=builder /app/next.config.mjs ./next.config.mjs
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public

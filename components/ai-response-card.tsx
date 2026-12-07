@@ -1,7 +1,9 @@
-import { AlertTriangle, RefreshCw, Bot, Sparkles, Zap, Diamond, Download, Copy, Check, Loader2 } from "lucide-react"
+import { AlertTriangle, Check, Copy, Download, Loader2, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
-import { MarkdownRenderer } from "@/lib/markdown-renderer"
+import dynamic from "next/dynamic"
+
+const MarkdownRenderer = dynamic(() => import("@/lib/markdown-renderer").then((module) => module.MarkdownRenderer))
 
 interface AIResponseCardProps {
   response: string;
@@ -15,9 +17,7 @@ interface AIResponseCardProps {
 export default function AIResponseCard({
   response,
   isError = false,
-  isAiLoading = false, // Renamed from isStreaming
-  isOptimizing = false,
-  optimizedQuery,
+  isAiLoading = false,
   onRegenerate,
 }: AIResponseCardProps) {
   // Track clipboard state
@@ -50,120 +50,87 @@ export default function AIResponseCard({
     }
   };
 
-  // Static placeholder text for loading state
-  const placeholderText = "I'm generating a thoughtful response to your query. This might take a moment as I process your question and create a comprehensive answer...";
-
   return (
-    <div className="glass-panel-solid rounded-lg p-6 relative overflow-hidden">
-      {/* Decorative holographic lines */}
-      <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent
-                    dark:via-primary/40 light:via-purple-400/40"></div>
-      <div className="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent
-                    dark:via-primary/20 light:via-purple-400/20"></div>
-      
-      {/* Header with AI badge */}
-      <div className="flex items-center justify-between mb-6">
+    <div className="rounded-md border bg-card p-4 sm:p-6">
+      <div className="mb-6 flex items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <div className="relative">
-            <Diamond className="h-5 w-5 text-primary light:text-purple-500" />
-            <div className="absolute inset-0 bg-primary/20 rounded-full blur-sm light:bg-purple-500/20"></div>
-          </div>
-          <h2 className="text-lg font-semibold bg-gradient-to-r from-[hsl(var(--neon-cyan))] via-[hsl(var(--neon-magenta))] to-[hsl(var(--neon-blue))] bg-clip-text text-transparent">
+          <h2 className="text-lg font-semibold text-foreground">
             AI Response
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <div className="glass-panel px-3 py-1 text-xs border border-primary/30 rounded-md 
-                        bg-gradient-to-r from-primary/10 to-primary/5
-                        dark:from-primary/10 dark:to-primary/5
-                        light:from-purple-500/10 light:to-pink-500/10 light:border-purple-300">
-            <Sparkles className="h-3 w-3 inline mr-1 text-primary light:text-purple-500" />
-            <span className="bg-gradient-to-r from-[hsl(var(--neon-cyan))] via-[hsl(var(--neon-magenta))] to-[hsl(var(--neon-blue))] bg-clip-text text-transparent font-medium">
-              Cognito AI
-            </span>
+          <div className="whitespace-nowrap rounded border bg-muted px-2 py-1 text-xs font-medium text-muted-foreground sm:px-3">
+            Local AI
           </div>
         </div>
       </div>
       
-      {/* Content */}
       <div className="relative">
         {isAiLoading ? (
           <div className="space-y-4">
-            {/* Streaming header */}
             <div className="flex items-center gap-3 text-primary">
-              <div className="relative">
-                <Loader2 className="h-5 w-5 text-primary animate-spin light:text-purple-500" />
-              </div>
+              <Loader2 className="h-5 w-5 animate-spin" />
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium light:text-purple-600">Analyzing your query</span>
+                <span className="text-sm font-medium">Analyzing your query</span>
                 <div className="flex gap-1">
-                  <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce light:bg-purple-500" style={{ animationDelay: '0ms' }}></div>
-                  <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce light:bg-purple-500" style={{ animationDelay: '150ms' }}></div>
-                  <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce light:bg-purple-500" style={{ animationDelay: '300ms' }}></div>
+                  <div className="w-1.5 h-1.5 bg-primary rounded-full motion-safe:animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                  <div className="w-1.5 h-1.5 bg-primary rounded-full motion-safe:animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                  <div className="w-1.5 h-1.5 bg-primary rounded-full motion-safe:animate-bounce" style={{ animationDelay: '300ms' }}></div>
                 </div>
               </div>
             </div>
             
-            {/* Animated loading bars */}
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="overflow-hidden">
-                  <div className="h-4 bg-gradient-to-r from-primary/10 via-primary/20 to-primary/10 rounded shimmer
-                              dark:from-primary/10 dark:via-primary/20 dark:to-primary/10
-                              light:from-purple-500/10 light:via-purple-500/20 light:to-purple-500/10" 
-                    style={{ animationDelay: `${i * 0.2}s` }} />
+                  <div className="h-4 rounded bg-muted shimmer" />
                 </div>
               ))}
             </div>
             
-            {/* Placeholder content */}
-            <div className="glass-panel rounded-lg p-4 mt-4 border border-primary/20 light:border-purple-300/50">
+            <div className="rounded-md border bg-muted/45 p-4 mt-4">
               <div className="space-y-2">
-                <div className="h-3 rounded w-1/2 bg-primary/20 shimmer light:bg-purple-500/20" />
-                <div className="h-3 rounded w-3/4 bg-primary/15 shimmer light:bg-purple-500/15" />
-                <div className="h-3 rounded w-2/3 bg-primary/10 shimmer light:bg-purple-500/10" />
+                <div className="h-3 rounded w-1/2 bg-muted-foreground/20 shimmer" />
+                <div className="h-3 rounded w-3/4 bg-muted-foreground/15 shimmer" />
+                <div className="h-3 rounded w-2/3 bg-muted-foreground/10 shimmer" />
               </div>
             </div>
           </div>
         ) : isError ? (
-          <div className="glass-panel rounded-lg p-6 border border-destructive/30">
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 sm:p-6">
             <div className="flex items-center gap-3 mb-3">
               <AlertTriangle className="h-5 w-5 text-destructive" />
               <p className="text-destructive font-medium">Error generating response</p>
             </div>
-            <p className="text-muted">{response || "Please try again or refine your search query."}</p>
+            <p className="text-muted-foreground">{response || "Please try again or refine your search query."}</p>
           </div>
         ) : (
           <div className="relative">
             {response === "AI is generating an optimized search query" ? (
               <div className="flex items-center gap-3 text-primary">
-                <Loader2 className="h-5 w-5 animate-spin text-primary light:text-purple-500" />
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 <span className="text-sm font-medium text-foreground">
-                  AI is generating an optimized search query
+                  Optimizing the search query
                 </span>
               </div>
             ) : (
               <MarkdownRenderer content={response} />
             )}
             
-            {/* Show pulsing cursor at the end when AI is loading */}
             {isAiLoading && (
-              <span className="inline-block h-4 w-2 bg-primary animate-pulse ml-1 rounded-sm light:bg-purple-500" />
+              <span className="inline-block h-4 w-2 bg-primary motion-safe:animate-pulse ml-1 rounded-sm" />
             )}
           </div>
         )}
       </div>
       
-      {/* Action buttons - always show for successful responses */}
       {!isAiLoading && response && !isError && response.length > 50 && (
-        <div className="pt-6 flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 pt-6">
           <Button 
             variant="outline" 
             size="sm" 
             onClick={copyToClipboard}
-            className="glass-panel text-primary hover:text-primary/80 dark:text-primary dark:hover:text-primary/80 
-                     border-primary/30 hover:border-primary/50 transition-all duration-300 hover:scale-105 rounded-md
-                     light:text-purple-600 light:hover:text-purple-700 light:border-purple-300 light:hover:border-purple-400"
+            className="border-primary/30 text-primary transition-colors hover:border-primary/50 hover:text-primary/80"
           >
             {copiedToClipboard ? (
               <>
@@ -182,9 +149,7 @@ export default function AIResponseCard({
             variant="outline" 
             size="sm" 
             onClick={downloadAsPDF}
-            className="glass-panel text-primary hover:text-primary/80 dark:text-primary dark:hover:text-primary/80 
-                     border-primary/30 hover:border-primary/50 transition-all duration-300 hover:scale-105 rounded-md
-                     light:text-purple-600 light:hover:text-purple-700 light:border-purple-300 light:hover:border-purple-400"
+            className="border-primary/30 text-primary transition-colors hover:border-primary/50 hover:text-primary/80"
           >
             <Download className="h-3 w-3 mr-2" />
             Download PDF
@@ -192,16 +157,13 @@ export default function AIResponseCard({
         </div>
       )}
 
-      {/* Regenerate button - only show for errors or short responses */}
       {!isAiLoading && onRegenerate && (isError || !response || response.length < 50) && (
         <div className="pt-6 flex justify-end">
           <Button 
             variant="outline" 
             size="sm" 
             onClick={onRegenerate}
-            className="glass-panel text-primary hover:text-primary/80 dark:text-primary dark:hover:text-primary/80 
-                     border-primary/30 hover:border-primary/50 transition-all duration-300 hover:scale-105 rounded-md
-                     light:text-purple-600 light:hover:text-purple-700 light:border-purple-300 light:hover:border-purple-400"
+            className="border-primary/30 text-primary transition-colors hover:border-primary/50 hover:text-primary/80"
           >
             <RefreshCw className="h-3 w-3 mr-2" />
             Regenerate

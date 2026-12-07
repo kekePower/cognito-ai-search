@@ -31,7 +31,6 @@ const GlassPanel = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "glass-panel",
         variants[variant],
         blurClasses[blur],
         "rounded-lg shadow-sm",

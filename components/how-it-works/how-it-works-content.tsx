@@ -2,7 +2,6 @@
 
 import React from "react"
 import { Search, Sparkles, Globe, Bot, Shield, Zap, Database, ArrowRight } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { BackButton } from "@/components/ui/back-button"
 import { SectionHeader } from "@/components/ui/section-header"
 
@@ -13,7 +12,7 @@ export function HowItWorksContent() {
         <BackButton href="/" />
       </div>
       
-      <div className="prose prose-lg dark:prose-invert max-w-none">
+      <div className="reading-content">
         <SectionHeader
           title="How Cognito AI Search Works"
           size="xl"
@@ -47,73 +46,70 @@ export function HowItWorksContent() {
           />
           
           <div className="grid gap-6 mb-8">
-            <div className="how-it-works-blue-card flex items-start gap-4 p-6 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-              <div className="flex-shrink-0 w-12 h-12 bg-blue-100 dark:bg-blue-900/40 rounded-full flex items-center justify-center">
-                <Search className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+            <div className="flex items-start gap-4 p-6 bg-card rounded-lg border">
+              <div className="flex-shrink-0 w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                <Search className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <SectionHeader
                   title="1. Ask Your Question"
                   size="md"
-                  className="mb-2 text-blue-900 dark:text-blue-100"
+                  className="mb-2"
                 />
-                <p className="text-blue-800 dark:text-blue-200">
-                  Type your question naturally in our beautifully designed search interface. As you focus on the search field, 
-                  watch as elegant gradient animations guide your attention. No need for special keywords - our AI understands 
-                  natural language and context.
+                <p>
+                  Type your question naturally in the search field. No special syntax is needed - the local AI can work with
+                  plain language and context.
                 </p>
               </div>
             </div>
 
-            <div className="how-it-works-purple-card flex items-start gap-4 p-6 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
-              <div className="flex-shrink-0 w-12 h-12 bg-purple-100 dark:bg-purple-900/40 rounded-full flex items-center justify-center">
-                <Zap className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+            <div className="flex items-start gap-4 p-6 bg-card rounded-lg border">
+              <div className="flex-shrink-0 w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                <Zap className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <SectionHeader
                   title="Instant AI Analysis"
                   size="md"
-                  className="mb-2 text-purple-900 dark:text-purple-100"
+                  className="mb-2"
                 />
-                <p className="text-purple-800 dark:text-purple-200">
-                  Watch as our local AI analyzes your question with a subtle pulsing animation, optimizing your search query 
-                  for maximum relevance. For example, "Paris" becomes "things to do in Paris travel guide" - all while 
-                  maintaining complete privacy with smooth, professional visual feedback.
+                <p>
+                  The local AI optimizes your search query for relevance. For example, "Paris" can become
+                  "things to do in Paris travel guide" while keeping the process on your own infrastructure.
                 </p>
               </div>
             </div>
 
-            <div className="how-it-works-green-card flex items-start gap-4 p-6 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-              <div className="flex-shrink-0 w-12 h-12 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center">
-                <Globe className="h-6 w-6 text-green-600 dark:text-green-400" />
+            <div className="flex items-start gap-4 p-6 bg-card rounded-lg border">
+              <div className="flex-shrink-0 w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                <Globe className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <SectionHeader
                   title="3. Anonymous Web Search"
                   size="md"
-                  className="mb-2 text-green-900 dark:text-green-100"
+                  className="mb-2"
                 />
-                <p className="text-green-800 dark:text-green-200">
+                <p>
                   Your optimized query is sent to SearXNG, which searches multiple engines (Google, Bing, DuckDuckGo, etc.) 
                   without tracking you or storing your data. You get comprehensive results while staying anonymous.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-4 p-6 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
-              <div className="flex-shrink-0 w-12 h-12 bg-orange-100 dark:bg-orange-900/40 rounded-full flex items-center justify-center">
-                <Bot className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+            <div className="flex items-start gap-4 p-6 bg-card rounded-lg border">
+              <div className="flex-shrink-0 w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                <Bot className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <SectionHeader
                   title="4. AI Analysis & Summary"
                   size="md"
-                  className="mb-2 text-orange-900 dark:text-orange-100"
+                  className="mb-2"
                 />
-                <p className="text-orange-800 dark:text-orange-200">
-                  While searching the web, our local AI analyzes your question with elegant loading animations. Watch as 
-                  both web results and AI insights fade in smoothly, creating a seamless experience where you get 
-                  comprehensive information and intelligent analysis in one beautifully designed interface.
+                <p>
+                  While search runs, the local AI prepares a summary. Web results and AI analysis appear in one interface
+                  so you can compare source material with the generated overview.
                 </p>
               </div>
             </div>
@@ -130,7 +126,7 @@ export function HowItWorksContent() {
           <div className="grid md:grid-cols-2 gap-6 mb-8">
             <div className="p-6 bg-card rounded-lg">
               <div className="flex items-center gap-3 mb-3">
-                <Shield className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                <Shield className="h-6 w-6 text-primary" />
                 <SectionHeader
                   title="100% Private"
                   size="md"
@@ -164,7 +160,7 @@ export function HowItWorksContent() {
 
             <div className="p-6 bg-card rounded-lg">
               <div className="flex items-center gap-3 mb-3">
-                <Database className="h-6 w-6 text-green-600 dark:text-green-400" />
+                <Database className="h-6 w-6 text-primary" />
                 <SectionHeader
                   title="Self-Hosted"
                   size="md"
@@ -181,7 +177,7 @@ export function HowItWorksContent() {
 
             <div className="p-6 bg-card rounded-lg">
               <div className="flex items-center gap-3 mb-3">
-                <Globe className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+                <Globe className="h-6 w-6 text-primary" />
                 <SectionHeader
                   title="Comprehensive"
                   size="md"
@@ -209,13 +205,13 @@ export function HowItWorksContent() {
             Here's how we're different:
           </p>
           
-          <div className="how-it-works-red-list bg-red-50 dark:bg-red-900/20 p-6 rounded-lg border border-red-200 dark:border-red-800 mb-4">
+          <div className="bg-card p-6 rounded-lg border mb-4">
             <SectionHeader
               title="Traditional Search Engines:"
               size="md"
-              className="mb-2 text-red-900 dark:text-red-100"
+              className="mb-2"
             />
-            <ul className="text-red-800 dark:text-red-200 space-y-1">
+            <ul className="space-y-1">
               <li>• Track every search you make</li>
               <li>• Build advertising profiles</li>
               <li>• Store your data indefinitely</li>
@@ -223,13 +219,13 @@ export function HowItWorksContent() {
             </ul>
           </div>
 
-          <div className="bg-green-50 dark:bg-green-900/20 p-6 rounded-lg border border-green-200 dark:border-green-800">
+          <div className="bg-card p-6 rounded-lg border">
             <SectionHeader
               title="Cognito AI Search:"
               size="md"
-              className="mb-2 text-green-900 dark:text-green-100"
+              className="mb-2"
             />
-            <ul className="text-green-800 dark:text-green-200 space-y-1">
+            <ul className="space-y-1">
               <li>• No tracking or data collection</li>
               <li>• No advertising or profiling</li>
               <li>• Data stays on your hardware</li>
@@ -247,30 +243,30 @@ export function HowItWorksContent() {
           />
           
           <div className="grid md:grid-cols-2 gap-6 mb-8">
-            <div className="p-6 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="p-6 bg-card rounded-lg border">
               <div className="flex items-center gap-3 mb-3">
-                <Sparkles className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                <Sparkles className="h-6 w-6 text-primary" />
                 <SectionHeader
-                  title="Holographic Design System"
+                  title="Refined Interface"
                   size="md"
                   className="mb-0"
                 />
               </div>
               <p className="text-sm mb-3">
-                Experience the future with our crystalline holographic interface featuring sharp angular components, 
-                neon color schemes, and glass morphism effects that create an immersive search environment.
+                The interface keeps search front and center with flat surfaces, clear hierarchy, and restrained motion.
+                It is designed for repeated use rather than spectacle.
               </p>
               <ul className="space-y-1 text-sm">
-                <li>• Crystalline UI with angular components</li>
-                <li>• Neon cyan/magenta/blue color palette</li>
-                <li>• Glass morphism with backdrop blur</li>
-                <li>• Dynamic glow effects and animations</li>
+                <li>• Neutral light and dark themes</li>
+                <li>• Warm rust and olive accents</li>
+                <li>• Simple cards with stable borders</li>
+                <li>• Motion used only for state changes</li>
               </ul>
             </div>
 
-            <div className="p-6 bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-lg border border-green-200 dark:border-green-800">
+            <div className="p-6 bg-card rounded-lg border">
               <div className="flex items-center gap-3 mb-3">
-                <Zap className="h-6 w-6 text-green-600 dark:text-green-400" />
+                <Zap className="h-6 w-6 text-primary" />
                 <SectionHeader
                   title="Performance Excellence"
                   size="md"
@@ -289,9 +285,9 @@ export function HowItWorksContent() {
               </ul>
             </div>
             
-            <div className="p-6 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
+            <div className="p-6 bg-card rounded-lg border">
               <div className="flex items-center gap-3 mb-3">
-                <Database className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                <Database className="h-6 w-6 text-primary" />
                 <SectionHeader
                   title="Advanced Features"
                   size="md"
@@ -300,19 +296,19 @@ export function HowItWorksContent() {
               </div>
               <p className="text-sm mb-3">
                 Export search results to PDF with LaTeX support, enjoy 200+ AI-focused search suggestions, 
-                and experience seamless Next.js 15 form integration.
+                and experience seamless Next.js 16 form integration.
               </p>
               <ul className="space-y-1 text-sm">
                 <li>• PDF export with LaTeX formatting</li>
                 <li>• 200+ curated AI search topics</li>
-                <li>• Next.js 15 form integration</li>
+                <li>• Next.js 16 form integration</li>
                 <li>• Enhanced error handling</li>
               </ul>
             </div>
 
-            <div className="p-6 bg-gradient-to-br from-cyan-50 to-teal-50 dark:from-cyan-900/20 dark:to-teal-900/20 rounded-lg border border-cyan-200 dark:border-cyan-800">
+            <div className="p-6 bg-card rounded-lg border">
               <div className="flex items-center gap-3 mb-3">
-                <Shield className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
+                <Shield className="h-6 w-6 text-primary" />
                 <SectionHeader
                   title="Cross-Platform Support"
                   size="md"
@@ -320,14 +316,13 @@ export function HowItWorksContent() {
                 />
               </div>
               <p className="text-sm mb-3">
-                Enjoy consistent experience across all browsers with Firefox compatibility fixes, 
-                IPv6 Docker support, and warm cream light mode alongside enhanced dark mode.
+                Light and dark themes follow your preference across supported browsers. Docker deployments can use IPv6.
               </p>
               <ul className="space-y-1 text-sm">
                 <li>• Cross-browser compatibility</li>
                 <li>• IPv6 Docker configuration</li>
-                <li>• Warm cream light mode</li>
-                <li>• Enhanced dark mode with neon effects</li>
+                <li>• Clean light mode</li>
+                <li>• Reduced-noise dark mode</li>
               </ul>
             </div>
           </div>
@@ -371,7 +366,7 @@ export function HowItWorksContent() {
                 />
                 <p className="mb-2">
                   Ollama runs large language models locally on your hardware, ensuring your conversations never leave your infrastructure.
-                  <strong className="text-amber-600 dark:text-amber-400"> Requires Ollama v0.9.0+ for compatibility with advanced features.</strong>
+                  <strong className="text-warning"> Requires Ollama v0.30.0+ for compatibility with advanced features.</strong>
                 </p>
                 <ul className="text-sm space-y-1 ml-4">
                   <li>• Supports Llama, Mistral, CodeLlama, and many other models</li>
@@ -389,12 +384,12 @@ export function HowItWorksContent() {
                   className="mb-2"
                 />
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• <strong>Frontend:</strong> Next.js 15, TypeScript, Tailwind CSS</li>
+                  <li>• <strong>Frontend:</strong> Next.js 16, TypeScript, Tailwind CSS</li>
                   <li>• <strong>Search:</strong> SearXNG metasearch engine</li>
-                  <li>• <strong>AI:</strong> Ollama v0.9.0+ with local language models</li>
-                  <li>• <strong>Deployment:</strong> Docker with IPv6 support, Node.js or static hosting</li>
-                  <li>• <strong>Performance:</strong> 50% faster builds, optimized component architecture</li>
-                  <li>• <strong>Design:</strong> Holographic shard system with crystalline aesthetics</li>
+                  <li>• <strong>AI:</strong> Ollama v0.30.0+ with local language models</li>
+                  <li>• <strong>Deployment:</strong> Docker with IPv6 support or Node.js</li>
+                  <li>• <strong>Styling:</strong> Shared theme tokens and on-demand math styling</li>
+                  <li>• <strong>Design:</strong> Flat interface with token-based light and dark themes</li>
                 </ul>
               </div>
               

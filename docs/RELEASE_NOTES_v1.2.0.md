@@ -88,8 +88,8 @@ Cognito AI Search v1.2.0 represents a major evolution in our AI-powered search p
 
 ### Enhanced Search Experience
 
-#### Next.js 15 Form Integration
-- **Modern Form Handling**: Implemented Next.js 15 Form component for better performance
+#### Next.js 16 Form Integration
+- **Modern Form Handling**: Implemented Next.js 16 Form component for better performance
 - **Client-Side Navigation**: Smooth transitions without full page reloads
 - **Real-Time Loading States**: Enhanced user feedback with `useFormStatus` hook
 - **Progressive Enhancement**: Forms work even without JavaScript
@@ -178,7 +178,7 @@ Cognito AI Search v1.2.0 represents a major evolution in our AI-powered search p
 - **Dependency Audit**: Comprehensive analysis and removal of unused packages
 - **Component Cleanup**: Removed 38 unused UI components from the codebase
 - **Deprecated Dependencies**: Removed deprecated `critters@0.0.25` package by disabling experimental CSS optimization
-- **Package Updates**: Updated all packages to latest versions (Next.js 15.3.3, TailwindCSS 4.1.8, Zod 3.25.41)
+- **Package Updates**: Updated all packages to latest versions (Next.js 16.2.7, TailwindCSS 4.3.0, Zod 4.4.3)
 - **Build Process**: Optimized build configuration for faster compilation
 - **Code Splitting**: Better module boundaries for improved loading performance
 - **Dependency Tree**: Cleaner dependency management with zero deprecation warnings
@@ -284,7 +284,7 @@ Cognito AI Search v1.2.0 represents a major evolution in our AI-powered search p
 - **Component API**: Some internal component APIs have changed (see migration guide)
 - **CSS Classes**: Updated Tailwind class names for consistency
 - **Environment Variables**: New configuration options available
-- **Ollama Version Requirement**: Minimum Ollama version 0.9.0 required due to 'think: false' parameter support
+- **Ollama Version Requirement**: Minimum Ollama version 0.30.0 required due to 'think: false' parameter support
 - **CSS Optimization**: Disabled experimental CSS optimization feature to remove deprecated critters dependency
 
 ### Migration Support
@@ -296,7 +296,7 @@ Cognito AI Search v1.2.0 represents a major evolution in our AI-powered search p
 ### Upgrade Path
 1. **Backup Data**: Export any important search history or preferences
 2. **Update Dependencies**: Run `pnpm install` to update packages
-3. **Update Ollama**: Ensure Ollama is version 0.9.0 or higher
+3. **Update Ollama**: Ensure Ollama is version 0.30.0 or higher
 4. **Configuration**: Review and update environment variables
 5. **Testing**: Verify functionality with your specific setup
 
@@ -309,7 +309,7 @@ Cognito AI Search v1.2.0 represents a major evolution in our AI-powered search p
 - **Search Engine Limits**: Performance depends on SearXNG instance configuration
 - **AI Model Constraints**: Response quality depends on local Ollama model capabilities
 - **Browser Storage**: Limited by browser local storage quotas
-- **Ollama Compatibility**: No backward compatibility for Ollama versions below 0.9.0
+- **Ollama Compatibility**: No backward compatibility for Ollama versions below 0.30.0
 
 ### Known Bugs
 - **Light Mode Styling**: Some UI components may not display optimally in light mode, particularly in complex nested components
@@ -339,10 +339,10 @@ Cognito AI Search v1.2.0 represents a major evolution in our AI-powered search p
 - **Pull Requests**: Clear guidelines for contributions
 
 ### Technical Stack
-- **Frontend**: Next.js 15, React 18, TypeScript 5
+- **Frontend**: Next.js 16, React 19.2.7, TypeScript 6
 - **Styling**: Tailwind CSS 4, CSS Variables, Custom Animations
 - **Search**: SearXNG integration for privacy-focused search
-- **AI**: Ollama integration for local AI processing (minimum version 0.9.0)
+- **AI**: Ollama integration for local AI processing (minimum version 0.30.0)
 - **Deployment**: Docker support, self-hosted infrastructure
 
 ---

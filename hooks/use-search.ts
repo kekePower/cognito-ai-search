@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { SearchResult, RecentSearch } from '@/lib/api/types'
 import { 
   getCachedResult, 
@@ -42,7 +42,6 @@ interface UseSearchReturn {
 
 export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSearchReturn {
   const router = useRouter()
-  const pathname = usePathname()
   
   const [query, setQuery] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -58,26 +57,20 @@ export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSear
   const [hasSearched, setHasSearched] = useState(false)
   const [optimizedQuery, setOptimizedQuery] = useState('')
 
-  // Handle initial query when hook is initialized
-  useEffect(() => {
-    if (initialQuery && typeof initialQuery === 'string' && !hasSearched) {
-      setQuery(initialQuery)
-      setHasSearched(true)
-      handleSearch(initialQuery, true)
-    } else if (!initialQuery && hasSearched) {
-      // Reset search state when navigating to home page without query
-      setQuery('')
-      setSearchResults([])
-      setAiResponse('')
-      setHasSearched(false)
-    }
-  }, [initialQuery]) // Only depend on initialQuery
-
   const handleSearch = useCallback(async (searchQuery: string, isInitialLoad = false) => {
-    setOptimizedQuery(''); // Reset optimized query for new search
-    setIsOptimizing(true); // Start optimizing phase
     const normalizedQuery = searchQuery.trim();
-    if (!normalizedQuery) return;
+    if (!normalizedQuery) {
+      setOptimizedQuery('');
+      setIsLoading(false);
+      setIsAiLoading(false);
+      setIsOptimizing(false);
+      setIsTransitioning(false);
+      return;
+    }
+
+    setOptimizedQuery('');
+    setIsOptimizing(true);
+    setQuery(normalizedQuery);
 
     if (!isInitialLoad) {
       setHasSearched(true);
@@ -221,7 +214,7 @@ export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSear
       // or within the AI call's finally block.
       // If searchController was aborted and not caught by earlier checks, 
       // ensure loading states are reset.
-      if (searchController.signal.aborted && (isLoading || isOptimizing || isAiLoading)) {
+      if (searchController.signal.aborted) {
         setIsLoading(false);
         setIsAiLoading(false);
         setIsOptimizing(false);
@@ -229,7 +222,22 @@ export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSear
       }
     }
 
-  }, [recentSearches]) // Dependencies: query, searchResults, recentSearches
+  }, [recentSearches])
+
+  // Handle initial query when hook is initialized
+  useEffect(() => {
+    if (initialQuery && typeof initialQuery === 'string' && !hasSearched) {
+      setQuery(initialQuery)
+      setHasSearched(true)
+      handleSearch(initialQuery, true)
+    } else if (!initialQuery && hasSearched) {
+      setQuery('')
+      setSearchResults([])
+      setAiResponse('')
+      setHasSearched(false)
+      setOptimizedQuery('')
+    }
+  }, [initialQuery, hasSearched, handleSearch])
 
   const retryAi = useCallback(async () => {
     if (query) {
@@ -239,12 +247,13 @@ export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSear
         `ai-${query}`,
         async () => {
           try {
-            const response = await fetch('/api/ai', {
+            const prompt = `Based on the query "${optimizedQuery || query}" and the following search results, please provide a concise summary or insights:\n\n${searchResults.map((result) => `- ${result.title}: ${result.content?.substring(0, 150) || ''}...`).join('\n')}`
+            const response = await fetch('/api/ollama', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
               },
-              body: JSON.stringify({ query: query, searchResults: searchResults }),
+              body: JSON.stringify({ prompt }),
               signal: aiAbortController.current?.signal
             })
             
@@ -288,7 +297,7 @@ export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSear
         }
       )
     }
-  }, [query, searchResults])
+  }, [optimizedQuery, query, searchResults])
 
   // Initialize state and handle navigation changes
   useEffect(() => {
@@ -324,7 +333,7 @@ export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSear
     // Listen for route changes
     window.addEventListener('popstate', handleRouteChange)
     return () => window.removeEventListener('popstate', handleRouteChange)
-  }, [query]) // Remove handleSearch dependency
+  }, [query, handleSearch])
   
   const handleRecentSearchClick = useCallback((searchQuery: string) => {
     // Just navigate to the search URL - the search will be triggered by the URL change

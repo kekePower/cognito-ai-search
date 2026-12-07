@@ -2,6 +2,7 @@
 
 import { useFormStatus } from 'react-dom'
 import { Button } from '@/components/ui/button'
+import { Loader2, Search } from 'lucide-react'
 
 interface SearchButtonProps {
   isLoading?: boolean
@@ -18,18 +19,19 @@ export function SearchButton({ isLoading = false, query, type = "submit" }: Sear
     <Button
       type={type}
       disabled={isDisabled}
-      variant="outline"
-      className="mr-2 h-10 px-6 py-2 rounded-md font-medium 
-                 shadow-sm hover:shadow-md
-                 disabled:opacity-60 disabled:cursor-not-allowed
-                 transition-all duration-200
-                 bg-transparent border-foreground text-foreground
-                 hover:bg-foreground/10"
+      aria-label={pending || isLoading ? "Searching" : "Search"}
+      className="mr-1 h-11 rounded-md px-5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending || isLoading ? (
-        <span>Searching...</span>
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span className="hidden sm:inline">Searching</span>
+        </>
       ) : (
-        <span>Search</span>
+        <>
+          <Search className="h-4 w-4" />
+          <span className="hidden sm:inline">Search</span>
+        </>
       )}
     </Button>
   )

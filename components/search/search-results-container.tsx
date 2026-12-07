@@ -1,10 +1,9 @@
 "use client"
 
-import { useEffect, useState } from 'react'
 import AIResponseCard from "@/components/ai-response-card"
 import SearchResults from "@/components/search-results"
 import { SearchResult } from "@/lib/api/types"
-import { Loader2, Info, Sparkles, Globe, Bot, Diamond } from 'lucide-react'
+import { Bot, Globe, Loader2 } from 'lucide-react'
 
 interface SearchResultsContainerProps {
   searchResults: SearchResult[];
@@ -37,40 +36,26 @@ export function SearchResultsContainer({
     aiResponse.includes("environment setup")
   ))
 
-  // Check for configuration-specific errors
-  const isConfigError = Boolean(aiResponse && (
-    aiResponse.includes("configuration is incomplete") ||
-    aiResponse.includes("environment setup")
-  ))
-
   return (
     <div className="space-y-8">
-      {/* AI Response Section - Matching other cards styling */}
-      <div className="glass-panel rounded-lg p-6 overflow-visible">
+      <div className="surface-panel rounded-md p-4 sm:p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/30">
-            <Bot className="h-6 w-6 text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+          <div className="rounded-md border bg-muted p-2">
+            <Bot className="h-6 w-6 text-primary" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <Diamond className="h-5 w-5 text-purple-500 dark:text-primary drop-shadow-[0_0_4px_rgba(168,85,247,0.6)]
-                             dark:drop-shadow-[0_0_4px_hsl(var(--primary)/0.6)]" />
-              <h3 className="text-xl font-semibold bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
+              <h3 className="text-xl font-semibold text-foreground">
                 AI Analysis
               </h3>
             </div>
-            <p className="text-sm text-muted">
-              <span className="bg-gradient-to-r from-cyan-400 to-pink-500 bg-clip-text text-transparent font-medium">
-                Cognito AI
-              </span>
-              {" "}powered insights
-            </p>
+            <p className="text-sm text-muted-foreground">Local summary and context</p>
           </div>
         </div>
         
         <div>
           {aiResponse ? (
-            <div className="animate-in fade-in slide-in-from-top-2 duration-500">
+            <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220">
               <AIResponseCard 
                 response={aiResponse} 
                 isAiLoading={isAiLoading} // Prop renamed in AIResponseCard
@@ -81,51 +66,33 @@ export function SearchResultsContainer({
               />
             </div>
           ) : isAiLoading ? (
-            <div className="glass-panel p-6 relative rounded-lg border border-primary/30 bg-primary/5 dark:bg-primary/10 shadow-lg shadow-primary/20">
-              <div className="absolute inset-0 rounded-lg border border-primary/30 animate-pulse"></div>
-              <div className="flex items-center justify-center gap-3 text-primary relative z-10">
+            <div className="relative rounded-md border bg-muted p-6">
+              <div className="flex items-center justify-center gap-3 text-primary">
                 <Loader2 className="h-5 w-5 animate-spin" />
-                <span className="text-sm font-medium flex items-center">
-                  <span className="bg-gradient-to-r from-[hsl(var(--neon-cyan))] via-[hsl(var(--neon-magenta))] to-[hsl(var(--neon-blue))] bg-clip-text text-transparent">
-                    Cognito AI is&nbsp;
-                  </span>
-                  <span className="text-foreground">
-                    {" "}generating insights...
-                  </span>
-                </span>
+                <span className="text-sm font-medium">Generating insights...</span>
               </div>
             </div>
           ) : null}
         </div>
       </div>
       
-      {/* Web Results Section - Matching other cards styling */}
       {searchResults.length > 0 && (
-        <div className="glass-panel rounded-lg p-6 overflow-visible">
+        <div className="surface-panel rounded-md p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-gradient-to-br from-accent/20 to-primary/20 border border-accent/30
-                          light:from-purple-500/20 light:to-pink-500/20 light:border-purple-300">
-              <Globe className="h-6 w-6 text-purple-500 dark:text-primary drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]
-                             dark:drop-shadow-[0_0_8px_hsl(var(--primary)/0.8)]" />
+            <div className="rounded-md border bg-muted p-2">
+              <Globe className="h-6 w-6 text-primary" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <Diamond className="h-5 w-5 text-purple-500 dark:text-primary drop-shadow-[0_0_4px_rgba(168,85,247,0.6)]
-                               dark:drop-shadow-[0_0_4px_hsl(var(--primary)/0.6)]" />
-                <h3 className="text-xl font-semibold bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
+                <h3 className="text-xl font-semibold text-foreground">
                   Web Results
                 </h3>
               </div>
-              <p className="text-sm text-muted">
-                <span className="bg-gradient-to-r from-cyan-400 to-pink-500 bg-clip-text text-transparent font-medium">
-                  Web search results
-                </span>
-                {" "}powered by SearXNG
-              </p>
+              <p className="text-sm text-muted-foreground">Results from SearXNG</p>
             </div>
           </div>
           
-          <div className="animate-in fade-in slide-in-from-top-2 duration-500 overflow-visible">
+          <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220 overflow-visible">
             <SearchResults results={searchResults} />
           </div>
         </div>

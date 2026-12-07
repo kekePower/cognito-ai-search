@@ -1,6 +1,6 @@
-# Cognito AI Search v1.2.0 - Technical Documentation
+# Cognito AI Search v1.3.0 setup guide
 
-This document contains detailed technical information about setting up and configuring Cognito AI Search v1.2.0. For a general overview, please see the [README.md](../README.md).
+This document contains detailed technical information about setting up and configuring Cognito AI Search v1.3.0. For a general overview, please see the [README.md](../README.md).
 
 ## Table of Contents
 - [Prerequisites](#prerequisites)
@@ -11,14 +11,14 @@ This document contains detailed technical information about setting up and confi
 - [Production Deployment](#production-deployment)
 - [Docker Deployment](#docker-deployment)
 - [IPv6 Support Configuration](#ipv6-support-configuration)
-- [New Features in v1.2.0](#new-features-in-v120)
+- [v1.3.0 release notes](RELEASE_NOTES_v1.3.0.md)
 - [Troubleshooting](#troubleshooting)
 
 ## Prerequisites
 
-- Node.js 18+ and npm/yarn/pnpm
+- Node.js 20.9+ and pnpm (the Docker image uses Node.js 24)
 - Self-hosted SearXNG instance (or public instance URL)
-- Ollama v0.9.0+ installed and running with desired models
+- Ollama v0.30.0+ installed and running with desired models
 - (Optional) Redis for caching (recommended for SearXNG)
 
 ## Environment Setup
@@ -45,7 +45,7 @@ For optimal performance in v1.2.0, we recommend:
 - **Max Tokens**: `100` (quick responses)
 - **Alternative**: `mistral` or `llama3` for more detailed responses
 
-**Important**: Ollama version 0.9.0 or higher is required due to the 'think: false' parameter support introduced in this version.
+**Important**: Ollama version 0.30.0 or higher is required due to the 'think: false' parameter support introduced in this version.
 
 ## SearXNG Configuration
 
@@ -81,7 +81,7 @@ For optimal performance in v1.2.0, we recommend:
 ## Ollama Setup
 
 1. Install Ollama from [ollama.ai](https://ollama.ai/)
-2. **Ensure you have Ollama v0.9.0 or higher** - check with `ollama --version`
+2. **Ensure you have Ollama v0.30.0 or higher** - check with `ollama --version`
 3. Pull your preferred model:
    ```bash
    ollama pull mistral
@@ -90,7 +90,7 @@ For optimal performance in v1.2.0, we recommend:
    ```
 4. Start the Ollama server
 
-**Note**: Cognito AI Search v1.2.0 requires Ollama v0.9.0+ due to the 'think: false' parameter. Older versions are not supported.
+**Note**: Cognito AI Search v1.2.0 requires Ollama v0.30.0+ due to the 'think: false' parameter. Older versions are not supported.
 
 ## Development
 
@@ -231,7 +231,7 @@ docker run -d \
 
 **Available Docker Hub Tags:**
 - `kekepower/cognito-ai-search:latest` - Latest stable release
-- `kekepower/cognito-ai-search:1.2.0` - Specific version tags
+- `kekepower/cognito-ai-search:1.3.0` - Pin to the v1.3.0 release
 
 **Environment Variables:**
 - `OLLAMA_API_URL`: URL for your Ollama instance
@@ -443,14 +443,14 @@ Replace `<ipv6_address_of_host>` with the actual IPv6 address.
 - **Modular Architecture**: Complete API layer restructuring with centralized types
 
 ### 🔍 Enhanced Search Experience
-- **Next.js 15 Forms**: Modern form handling with better performance
+- **Next.js 16 Forms**: Modern form handling with better performance
 - **PDF Export**: Professional PDF generation with LaTeX support
 - **200 AI Suggestions**: Organized into 16 technical categories
 - **Intelligent Error Handling**: Clean error system with contextual messages
 
 ### 🛠️ Technical Improvements
 - **TypeScript Excellence**: Comprehensive type safety across all modules
-- **Ollama Integration**: Enhanced with 'think: false' parameter (requires v0.9.0+)
+- **Ollama Integration**: Enhanced with 'think: false' parameter (requires v0.30.0+)
 - **Caching Strategy**: Intelligent caching with expiration and cleanup
 - **Cross-Browser Compatibility**: Firefox-specific fixes for consistent appearance
 
@@ -476,7 +476,7 @@ Replace `<ipv6_address_of_host>` with the actual IPv6 address.
 
 2. **Ollama connection issues**
    - Make sure Ollama server is running
-   - **Verify you have Ollama v0.9.0 or higher** - check with `ollama --version`
+   - **Verify you have Ollama v0.30.0 or higher** - check with `ollama --version`
    - Verify the API URL and port in your environment variables
    - Check if the specified model is downloaded
 

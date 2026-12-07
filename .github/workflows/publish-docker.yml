@@ -31,13 +31,11 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/cognito-ai-search # Use your Docker Hub username and repo name
-          # This configuration will create several tags:
-          # 1. The Git tag of the release (e.g., v1.0.0, v1.0.1)
-          # 2. 'latest' tag for the most recent release
+          # Stable release tags also get Docker metadata's automatic latest tag.
           tags: |
-            type=semver,pattern={{version}}  # e.g., v1.2.3
-            type=semver,pattern={{major}}.{{minor}} # e.g., v1.2
-            type=raw,value=latest,enable={{is_default_branch}} # Creates 'latest'
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v5

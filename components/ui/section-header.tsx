@@ -76,7 +76,7 @@ const SectionHeader = React.forwardRef<
         )}
         
         <div className={cn("space-y-1", alignClasses[align])}>
-          <h2 className={cn(sizeClasses[size].title, "text-primary")}>
+          <h2 className={cn(sizeClasses[size].title, "text-foreground")}>
             {title}
           </h2>
           {subtitle && (

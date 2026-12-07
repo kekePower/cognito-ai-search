@@ -23,7 +23,7 @@ This report documents the comprehensive optimization of the Cognito AI Search ap
 ## 1. Project Overview and Objectives
 
 ### 1.1 Background
-The Cognito AI Search application, built with Next.js 15.3.2 and utilizing Radix UI components, had accumulated a significant number of unused UI components and dependencies over time. This technical debt was impacting build performance, increasing maintenance complexity, and creating potential security vulnerabilities through unused packages.
+The Cognito AI Search application, built with Next.js 16.2.7 and utilizing Radix UI components, had accumulated a significant number of unused UI components and dependencies over time. This technical debt was impacting build performance, increasing maintenance complexity, and creating potential security vulnerabilities through unused packages.
 
 ### 1.2 Primary Objectives
 1. **Reduce Codebase Complexity**: Remove unused UI components and simplify the component architecture
@@ -33,7 +33,7 @@ The Cognito AI Search application, built with Next.js 15.3.2 and utilizing Radix
 5. **Preserve Functionality**: Ensure zero breaking changes to existing application features
 
 ### 1.3 Technical Scope
-- **Frontend Framework**: Next.js 15.3.2 with React 19.1.0
+- **Frontend Framework**: Next.js 16.2.7 with React 19.2.7
 - **UI Library**: Radix UI components with Tailwind CSS
 - **Component Architecture**: 57 UI components in `/components/ui/` directory
 - **Dependency Management**: pnpm package manager

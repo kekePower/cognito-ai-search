@@ -32,3 +32,9 @@ next-env.d.ts
 *.log
 #unused-files-analysis.md
 /unused-files-backup/
+
+# Bit Lantern local data
+.bitlantern/
+
+# Local pnpm content store
+/.pnpm-store/

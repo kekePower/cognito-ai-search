@@ -4,10 +4,6 @@ import { Providers } from '@/components/providers'
 import { Toaster } from 'sonner'
 import { Footer } from '@/components/footer'
 import "./globals.css"
-import "./styles/browser-compatibility.css"
-import "./styles/firefox-fixes.css"
-import "./styles/chrome-fixes.css"
-import { cn } from "@/lib/utils"
 import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
 
@@ -80,17 +76,9 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>{/* Geist fonts are loaded via the geist package */}</head>
-      <body
-        className={cn(
-          "min-h-screen font-sans antialiased bg-background text-foreground",
-          "selection:bg-primary-20 selection:text-foreground",
-          GeistSans.variable,
-          GeistMono.variable,
-        )}
-      >
-        <Providers attribute="class" defaultTheme="system" enableSystem>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <body className="font-sans antialiased">
+        <Providers>
           <div className="flex flex-col min-h-screen">
             <main className="flex-1">{children}</main>
             <Footer />

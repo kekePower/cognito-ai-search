@@ -1,19 +1,15 @@
 'use client'
 
-import { ThemeProvider as NextThemesProvider, type ThemeProviderProps as NextThemeProviderProps } from "next-themes"
-import { GeistSans } from 'geist/font/sans'
-import { GeistMono } from 'geist/font/mono'
+import { ThemeProvider } from "next-themes"
 
-type ProvidersProps = Omit<NextThemeProviderProps, 'children'> & {
+type ProvidersProps = {
   children: React.ReactNode
 }
 
-export function Providers({ children, ...props }: ProvidersProps) {
+export function Providers({ children }: ProvidersProps) {
   return (
-    <NextThemesProvider {...props}>
-      <div className={`${GeistSans.variable} ${GeistMono.variable} font-sans`}>
-        {children}
-      </div>
-    </NextThemesProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      {children}
+    </ThemeProvider>
   )
 }

@@ -2,12 +2,12 @@
 
 ## Executive Summary
 
-This document outlines optimization opportunities identified in the Next.js 15.3.2 codebase for the Cognito AI Search application. The analysis reveals significant opportunities for code cleanup, dependency reduction, and performance improvements.
+This document outlines optimization opportunities identified in the Next.js 16.2.7 codebase for the Cognito AI Search application. The analysis reveals significant opportunities for code cleanup, dependency reduction, and performance improvements.
 
 ## Findings Overview
 
 ### 🔍 **Analysis Scope**
-- **Project Type**: Next.js 15.3.2 application with AI-powered search functionality
+- **Project Type**: Next.js 16.2.7 application with AI-powered search functionality
 - **UI Framework**: shadcn/ui components with Radix UI primitives
 - **Styling**: Tailwind CSS
 - **Icons**: Lucide React
@@ -376,4 +376,4 @@ const generatedSuggestions = useMemo(() => {
 
 *Generated on: 2025-05-26*  
 *Analysis Version: 1.0*  
-*Next.js Version: 15.3.2*
+*Next.js Version: 16.2.7*
