@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { LocalDocResult, RecentSearch, SearchResult, SearchScope } from '@/lib/api/types'
 import {
@@ -79,6 +79,8 @@ function buildAiSynthesisPrompt(
   return `User query: "${query}"\n\nPlease synthesize a clear, accurate answer grounded in the sources below (citing [Local: filename] or web source titles where relevant) in the exact same language as the user query:\n\n${sections.join('\n\n')}`
 }
 
+const emptySubscribe = () => () => {}
+
 export function useSearch({
   initialQuery = '',
   selectedModel = '',
@@ -86,6 +88,7 @@ export function useSearch({
   searchScope = 'web',
 }: UseSearchOptions = {}): UseSearchReturn {
   const router = useRouter()
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
   const [query, setQuery] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -94,9 +97,8 @@ export function useSearch({
   const [isAiLoading, setIsAiLoading] = useState(false)
   const [aiResponse, setAiResponse] = useState('')
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [recentSearches, setRecentSearches] = useState<RecentSearch[]>(() => loadRecentSearches())
   const [localResults, setLocalResults] = useState<LocalDocResult[]>([])
-  const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([])
-  const [isInitialized, setIsInitialized] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [optimizedQuery, setOptimizedQuery] = useState('')
   const [activeModel, setActiveModel] = useState('')
@@ -436,12 +438,9 @@ export function useSearch({
     })
   }, [query, searchResults, localResults, optimizedQuery, selectedModel, optimizeQuery, searchScope])
 
-  // Initialize cache and recent searches on mount
+  // Clear expired cache entries once on mount
   useEffect(() => {
     clearExpiredCache()
-    const savedSearches = loadRecentSearches()
-    setRecentSearches(savedSearches)
-    setIsInitialized(true)
   }, [])
 
   const handleRecentSearchClick = useCallback(
@@ -473,8 +472,8 @@ export function useSearch({
     aiResponse,
     searchResults,
     localResults,
-    recentSearches,
-    isInitialized,
+    recentSearches: isHydrated ? recentSearches : [],
+    isInitialized: isHydrated,
     hasSearched,
     setQuery,
     handleSearch,

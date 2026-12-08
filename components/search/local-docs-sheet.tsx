@@ -27,33 +27,40 @@ function formatBytes(bytes: number): string {
 
 export function LocalDocsSheet({ open, onOpenChange, onIndexUpdated }: LocalDocsSheetProps) {
   const [status, setStatus] = useState<LocalDocsStatus | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
   const [isReindexing, setIsReindexing] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  const loadStatus = async () => {
-    setIsLoading(true)
-    try {
-      const res = await fetch('/api/docs')
-      if (res.ok) {
-        const data = (await res.json()) as LocalDocsStatus
-        setStatus(data)
-        onIndexUpdated?.(data.documentCount)
-      }
-    } catch {
-      toast.error('Failed to load local document index')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  const onIndexUpdatedRef = useRef(onIndexUpdated)
 
   useEffect(() => {
-    if (open) {
-      loadStatus()
+    onIndexUpdatedRef.current = onIndexUpdated
+  }, [onIndexUpdated])
+
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+
+    ;(async () => {
+      try {
+        const res = await fetch('/api/docs')
+        if (!cancelled && res.ok) {
+          const data = (await res.json()) as LocalDocsStatus
+          setStatus(data)
+          onIndexUpdatedRef.current?.(data.documentCount)
+        }
+      } catch {
+        if (!cancelled) {
+          toast.error('Failed to load local document index')
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  const isLoading = open && !status
 
   const handleReindex = async () => {
     setIsReindexing(true)

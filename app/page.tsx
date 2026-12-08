@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { SiteHeader } from "@/components/layout/site-header"
-import { SearchClientWrapper } from "@/components/search/search-client-wrapper"
+import SearchContainer from "@/components/search-container"
 import { Search } from "lucide-react"
 
 // Loading skeleton for the search container
@@ -81,7 +81,7 @@ export default function HomePage() {
           {/* Search box gets priority placement */}
           <div>
             <Suspense fallback={<SearchContainerSkeleton />}>
-              <SearchClientWrapper />
+              <SearchContainer />
             </Suspense>
           </div>
         </div>

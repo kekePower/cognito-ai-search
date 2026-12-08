@@ -1,25 +1,23 @@
 import * as React from "react"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
-import { IconButton, IconButtonProps } from "./icon-button"
+import { IconButton, type IconButtonProps } from "./icon-button"
 
 interface BackButtonProps extends Omit<IconButtonProps, "icon" | "children"> {
   href: string
   children?: React.ReactNode
 }
 
-const BackButton = React.forwardRef<
-  HTMLButtonElement,
-  BackButtonProps
->(({ 
-  href, 
+function BackButton({
+  href,
   children = "Back to Search",
   variant = "ghost",
   size = "sm",
   gap = "1",
   className,
-  ...props 
-}, ref) => {
+  ref,
+  ...props
+}: BackButtonProps) {
   return (
     <Link href={href}>
       <IconButton
@@ -35,8 +33,6 @@ const BackButton = React.forwardRef<
       </IconButton>
     </Link>
   )
-})
-
-BackButton.displayName = "BackButton"
+}
 
 export { BackButton, type BackButtonProps }

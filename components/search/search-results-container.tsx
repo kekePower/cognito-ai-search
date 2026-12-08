@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Bot, Globe } from 'lucide-react'
 import { toast } from 'sonner'
 import AIResponseCard from '@/components/ai-response-card'
@@ -71,15 +71,6 @@ export function SearchResultsContainer({
   const [deepData, setDeepData] = useState<DeepAnalysisResponse | null>(null)
   const [deepError, setDeepError] = useState<string | null>(null)
   const deepPanelRef = useRef<HTMLDivElement>(null)
-
-  // Reset follow-up thread and deep analysis whenever a new top-level query runs
-  useEffect(() => {
-    setFollowUpTurns([])
-    setDeepTarget(null)
-    setDeepLoading(false)
-    setDeepData(null)
-    setDeepError(null)
-  }, [query])
 
   const isAiError = Boolean(
     aiResponse &&

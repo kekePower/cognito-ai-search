@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Form from 'next/form'
 import Link from 'next/link'
@@ -20,63 +20,90 @@ const STORAGE_MODEL_KEY = 'cognito_selected_model'
 const STORAGE_OPTIMIZE_KEY = 'cognito_optimize_query'
 const STORAGE_SCOPE_KEY = 'cognito_search_scope'
 
+const emptySubscribe = () => () => {}
+
+function readStoredString(key: string, fallback: string): string {
+  if (typeof window === 'undefined') return fallback
+  try {
+    return localStorage.getItem(key) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
 export default function SearchContainer() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialQuery = searchParams.get('q') || ''
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const [inputValue, setInputValue] = useState(initialQuery)
+  const [prevInitialQuery, setPrevInitialQuery] = useState(initialQuery)
   const [capabilities, setCapabilities] = useState<AppCapabilities | null>(null)
   const [isLoadingModels, setIsLoadingModels] = useState(true)
-  const [selectedModel, setSelectedModel] = useState('')
-  const [optimizeQuery, setOptimizeQuery] = useState(true)
-  const [searchScope, setSearchScope] = useState<SearchScope>('web')
+  const [selectedModel, setSelectedModel] = useState(() => readStoredString(STORAGE_MODEL_KEY, ''))
+  const [optimizeQuery, setOptimizeQuery] = useState(
+    () => readStoredString(STORAGE_OPTIMIZE_KEY, 'true') !== 'false'
+  )
+  const [searchScope, setSearchScope] = useState<SearchScope>(() => {
+    const raw = readStoredString(STORAGE_SCOPE_KEY, 'web')
+    return raw === 'web' || raw === 'docs' || raw === 'both' ? raw : 'web'
+  })
   const [docsSheetOpen, setDocsSheetOpen] = useState(false)
 
-  // Hydrate persisted user preferences on mount
-  useEffect(() => {
-    try {
-      const savedModel = localStorage.getItem(STORAGE_MODEL_KEY)
-      if (savedModel) setSelectedModel(savedModel)
+  // Keep search input synchronized with URL query changes without an effect cascade
+  if (prevInitialQuery !== initialQuery) {
+    setPrevInitialQuery(initialQuery)
+    setInputValue(initialQuery)
+  }
 
-      const savedOptimize = localStorage.getItem(STORAGE_OPTIMIZE_KEY)
-      if (savedOptimize !== null) setOptimizeQuery(savedOptimize !== 'false')
-
-      const savedScope = localStorage.getItem(STORAGE_SCOPE_KEY)
-      if (savedScope === 'web' || savedScope === 'docs' || savedScope === 'both') {
-        setSearchScope(savedScope)
-      }
-    } catch {
-      // ignore storage errors
+  const applyCapabilities = useCallback((data: AppCapabilities) => {
+    setCapabilities(data)
+    setSelectedModel((prev) => prev || data.defaultModel || data.models[0]?.id || '')
+    if (!data.features.ragEnabled) {
+      setSearchScope('web')
     }
   }, [])
 
-  const fetchCapabilities = useCallback(async () => {
+  const refreshCapabilities = useCallback(async () => {
     setIsLoadingModels(true)
     try {
       const res = await fetch('/api/models', { cache: 'no-store' })
       if (res.ok) {
         const data = (await res.json()) as AppCapabilities
-        setCapabilities(data)
-        setSelectedModel((prev) => {
-          if (prev) return prev
-          return data.defaultModel || data.models[0]?.id || ''
-        })
-        if (!data.features.ragEnabled) {
-          setSearchScope('web')
-        }
+        applyCapabilities(data)
       }
     } catch (err) {
       console.warn('Failed to fetch model capabilities:', err)
     } finally {
       setIsLoadingModels(false)
     }
-  }, [])
+  }, [applyCapabilities])
 
   useEffect(() => {
-    fetchCapabilities()
-  }, [fetchCapabilities])
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch('/api/models', { cache: 'no-store' })
+        if (!cancelled && res.ok) {
+          const data = (await res.json()) as AppCapabilities
+          applyCapabilities(data)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.warn('Failed to fetch model capabilities:', err)
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingModels(false)
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [applyCapabilities])
 
   const handleModelChange = (model: string) => {
     setSelectedModel(model)
@@ -105,6 +132,10 @@ export default function SearchContainer() {
     }
   }
 
+  const effectiveModel = isHydrated ? selectedModel : ''
+  const effectiveOptimize = isHydrated ? optimizeQuery : true
+  const effectiveScope: SearchScope = isHydrated ? searchScope : 'web'
+
   const {
     query,
     isLoading,
@@ -125,14 +156,10 @@ export default function SearchContainer() {
     retryAi,
   } = useSearch({
     initialQuery,
-    selectedModel,
-    optimizeQuery,
-    searchScope,
+    selectedModel: effectiveModel,
+    optimizeQuery: effectiveOptimize,
+    searchScope: effectiveScope,
   })
-
-  useEffect(() => {
-    setInputValue(initialQuery)
-  }, [initialQuery])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value)
@@ -253,15 +280,15 @@ export default function SearchContainer() {
 
               <SearchControls
                 models={capabilities?.models || []}
-                selectedModel={selectedModel}
+                selectedModel={effectiveModel}
                 onModelChange={handleModelChange}
-                onRefreshModels={fetchCapabilities}
+                onRefreshModels={refreshCapabilities}
                 isLoadingModels={isLoadingModels}
                 isOffline={capabilities?.offline}
                 provider={capabilities?.provider}
-                optimizeQuery={optimizeQuery}
+                optimizeQuery={effectiveOptimize}
                 onOptimizeQueryChange={handleOptimizeQueryChange}
-                searchScope={searchScope}
+                searchScope={effectiveScope}
                 onSearchScopeChange={handleSearchScopeChange}
                 features={capabilities?.features}
                 onOpenDocsSheet={() => setDocsSheetOpen(true)}
@@ -339,7 +366,7 @@ export default function SearchContainer() {
             {!showWorkspace && (
               <div className="mt-8 w-full">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Link href="/how-it-works" passHref>
+                  <Link href="/how-it-works">
                     <div className="h-full rounded-md border bg-card transition-colors hover:border-primary/50 hover:bg-muted/35">
                       <div className="p-6 flex items-center space-x-4">
                         <Globe className="h-10 w-10 text-primary" />
@@ -353,7 +380,7 @@ export default function SearchContainer() {
                     </div>
                   </Link>
 
-                  <Link href="/documentation" passHref>
+                  <Link href="/documentation">
                     <div className="h-full rounded-md border bg-card transition-colors hover:border-primary/50 hover:bg-muted/35">
                       <div className="p-6 flex items-center space-x-4">
                         <Bot className="h-10 w-10 text-primary" />
@@ -373,17 +400,18 @@ export default function SearchContainer() {
             {showWorkspace && !showNoResults && (
               <div className="ai-response-reveal">
                 <SearchResultsContainer
+                  key={query}
                   query={query}
                   searchResults={searchResults}
                   localResults={localResults}
                   aiResponse={aiResponse}
                   activeModel={activeModel}
-                  selectedModel={selectedModel}
+                  selectedModel={effectiveModel}
                   isWebLoading={isLoading}
                   isAiLoading={isAiLoading}
                   isOptimizing={isOptimizing}
                   optimizedQuery={optimizedQuery}
-                  searchScope={searchScope}
+                  searchScope={effectiveScope}
                   memoryEnabled={Boolean(capabilities?.features?.memoryEnabled)}
                   onRetryAi={retryAi}
                 />

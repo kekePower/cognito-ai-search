@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   turbopack: {
     root: process.cwd(),
   },
@@ -25,6 +26,7 @@ const nextConfig = {
     ),
   },
   experimental: {
+    optimizePackageImports: ['lucide-react', 'radix-ui'],
     serverActions: {
       allowedOrigins: ['localhost:3000'],
     },

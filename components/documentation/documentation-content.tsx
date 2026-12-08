@@ -1,6 +1,3 @@
-"use client"
-
-import React from "react"
 import Link from "next/link"
 import { Settings, Zap, BookOpen, GitFork, ExternalLink, Terminal, Globe, Bot, Database, Sparkles } from "lucide-react"
 import { BackButton } from "@/components/ui/back-button"

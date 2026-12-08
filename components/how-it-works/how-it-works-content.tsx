@@ -1,6 +1,3 @@
-"use client"
-
-import React from "react"
 import { Search, Sparkles, Globe, Bot, Shield, Zap, Database, ArrowRight } from "lucide-react"
 import { BackButton } from "@/components/ui/back-button"
 import { SectionHeader } from "@/components/ui/section-header"

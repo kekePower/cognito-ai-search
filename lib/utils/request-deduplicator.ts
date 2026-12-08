@@ -3,7 +3,7 @@ interface PendingRequest<T> {
   timestamp: number
 }
 
-const pendingRequests = new Map<string, PendingRequest<any>>()
+const pendingRequests = new Map<string, PendingRequest<unknown>>()
 const REQUEST_TIMEOUT = 30000 // 30 seconds
 
 export function deduplicateRequest<T>(
@@ -17,17 +17,18 @@ export function deduplicateRequest<T>(
       pendingRequests.delete(k)
     }
   }
-  
+
   // Return existing request if pending
-  if (pendingRequests.has(key)) {
-    return pendingRequests.get(key)!.promise
+  const existing = pendingRequests.get(key)
+  if (existing) {
+    return existing.promise as Promise<T>
   }
-  
+
   // Create new request
   const promise = requestFn().finally(() => {
     pendingRequests.delete(key)
   })
-  
+
   pendingRequests.set(key, { promise, timestamp: now })
   return promise
 }

@@ -38,25 +38,29 @@ export class MarkdownPDFGenerator {
    * Adds page numbers to the bottom of the current page.
    */
   private addPageNumbers(): void {
-    const pageCount = (this.doc.internal as any).getNumberOfPages ? (this.doc.internal as any).getNumberOfPages() : 1;
-    const currentPage = (this.doc.internal as any).getCurrentPageInfo().pageNumber;
-    
-    const oldFontSize = this.doc.getFontSize();
-    const oldFontStyle = this.doc.getFont().fontStyle;
-    const oldFontColor = this.doc.getTextColor();
+    const internal = this.doc.internal as unknown as {
+      getNumberOfPages?: () => number
+      getCurrentPageInfo: () => { pageNumber: number }
+    }
+    const pageCount = internal.getNumberOfPages ? internal.getNumberOfPages() : 1
+    const currentPage = internal.getCurrentPageInfo().pageNumber
 
-    this.doc.setFontSize(9);
-    this.doc.setFont('helvetica', 'normal');
-    this.doc.setTextColor(150, 150, 150); // Light gray
+    const oldFontSize = this.doc.getFontSize()
+    const oldFontStyle = this.doc.getFont().fontStyle
+    const oldFontColor = this.doc.getTextColor()
 
-    const pageNumText = `Page ${currentPage} of ${pageCount}`;
-    const textWidth = this.doc.getTextWidth(pageNumText);
-    this.doc.text(pageNumText, this.pageWidth - this.margin - textWidth, this.pageHeight - 10);
+    this.doc.setFontSize(9)
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setTextColor(150, 150, 150) // Light gray
+
+    const pageNumText = `Page ${currentPage} of ${pageCount}`
+    const textWidth = this.doc.getTextWidth(pageNumText)
+    this.doc.text(pageNumText, this.pageWidth - this.margin - textWidth, this.pageHeight - 10)
 
     // Restore previous font settings
-    this.doc.setFontSize(oldFontSize);
-    this.doc.setFont('helvetica', oldFontStyle as any);
-    this.doc.setTextColor(oldFontColor);
+    this.doc.setFontSize(oldFontSize)
+    this.doc.setFont('helvetica', oldFontStyle)
+    this.doc.setTextColor(oldFontColor)
   }
 
   /**
@@ -102,7 +106,7 @@ export class MarkdownPDFGenerator {
       effectiveStyle = 'normal';
     }
 
-    this.doc.setFont(effectiveFont, effectiveStyle as any); 
+    this.doc.setFont(effectiveFont, effectiveStyle) 
     this.doc.setTextColor(...color);
     
     const lineHeightMm = lineHeightPoints * 0.352778;
@@ -129,7 +133,6 @@ export class MarkdownPDFGenerator {
   ): number {
     let remainingLine = line;
     let localX = currentX;
-    const pageContentWidth = this.pageWidth - this.margin * 2; // Max width for content on the page
 
     // Order matters: bold before italic, specific (like $$) before general ($)
     const inlinePatterns = [
@@ -189,7 +192,7 @@ export class MarkdownPDFGenerator {
         const currentSegmentFontSize = (earliestMatch.pattern.name === 'code' || earliestMatch.pattern.name === 'math') 
                                        ? baseFontSize * 0.9 
                                        : baseFontSize;
-        this.doc.setFont(matchedSegmentFont, matchedSegmentStyle as any);
+        this.doc.setFont(matchedSegmentFont, matchedSegmentStyle);
         this.doc.setTextColor(...baseColor);
         this.doc.setFontSize(currentSegmentFontSize);
         this.doc.text(matchedText, localX, this.yPosition);
@@ -352,16 +355,13 @@ export class MarkdownPDFGenerator {
             const bqText = line.replace(/^>\s+/, '').trim();
             this.checkPageBreak(7 + 4); // Line height + padding
             const bqIndent = 10;
-            const bqWidth = this.maxWidth - bqIndent - 5; // 5 for right padding
 
             // Draw left border for blockquote
             this.doc.setDrawColor(200, 200, 200); // Light gray border
             this.doc.setLineWidth(0.5);
             const startY = this.yPosition;
-        
+
             // Add text for blockquote (will handle its own yPosition increment)
-            // Store current yPosition to calculate height of blockquote text
-            const yPosBeforeBqText = this.yPosition;
             this.addText(bqText, 10, 'italic', [100, 100, 100], 6, bqIndent + 5); // Indent text within quote
             const yPosAfterBqText = this.yPosition;
 

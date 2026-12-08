@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback, useSyncExternalStore } from 'react'
 import { getRandomSuggestions } from '../data/search-suggestions'
 
 export interface UseSearchSuggestionsOptions {
@@ -12,47 +12,32 @@ export interface UseSearchSuggestionsReturn {
   isLoading: boolean
 }
 
+const emptySubscribe = () => () => {}
+
 /**
- * Hook for managing search suggestions state and functionality
- * @param options Configuration options for the hook
- * @returns Suggestions data and control functions
+ * Hook for managing search suggestions state and functionality without
+ * triggering hydration mismatches or cascading effect renders.
  */
-export function useSearchSuggestions({ 
-  count = 4, 
-  refreshOnMount = true 
+export function useSearchSuggestions({
+  count = 4,
 }: UseSearchSuggestionsOptions = {}): UseSearchSuggestionsReturn {
-  const [suggestions, setSuggestions] = useState<string[]>([])
-  const [isLoading, setIsLoading] = useState(true) // Start with loading true
-  const [isMounted, setIsMounted] = useState(false)
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
+
+  const [suggestions, setSuggestions] = useState<string[]>(() =>
+    getRandomSuggestions(count)
+  )
 
   const refreshSuggestions = useCallback(() => {
-    if (!isMounted) return // Don't run on server
-    
-    setIsLoading(true)
-    try {
-      const newSuggestions = getRandomSuggestions(count)
-      setSuggestions(newSuggestions)
-    } catch (error) {
-      console.error('Error getting suggestions:', error)
-      setSuggestions([])
-    } finally {
-      setIsLoading(false)
-    }
-  }, [count, isMounted])
-
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  useEffect(() => {
-    if (isMounted && refreshOnMount) {
-      refreshSuggestions()
-    }
-  }, [isMounted, refreshOnMount, refreshSuggestions])
+    setSuggestions(getRandomSuggestions(count))
+  }, [count])
 
   return {
-    suggestions,
+    suggestions: isHydrated ? suggestions : [],
     refreshSuggestions,
-    isLoading: isLoading || !isMounted,
+    isLoading: !isHydrated,
   }
 }

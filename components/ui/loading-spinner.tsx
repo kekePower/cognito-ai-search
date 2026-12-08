@@ -2,53 +2,53 @@ import * as React from "react"
 import { Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-interface LoadingSpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
+interface LoadingSpinnerProps extends React.ComponentProps<"div"> {
   size?: "sm" | "md" | "lg" | "xl"
   text?: string
   centered?: boolean
   overlay?: boolean
 }
 
-const LoadingSpinner = React.forwardRef<
-  HTMLDivElement,
-  LoadingSpinnerProps
->(({ 
+const SIZE_CLASSES = {
+  sm: "h-4 w-4",
+  md: "h-6 w-6",
+  lg: "h-8 w-8",
+  xl: "h-12 w-12",
+} as const
+
+const TEXT_SIZE_CLASSES = {
+  sm: "text-sm",
+  md: "text-base",
+  lg: "text-lg",
+  xl: "text-xl",
+} as const
+
+function LoadingSpinner({
   size = "md",
   text,
   centered = true,
   overlay = false,
   className,
-  ...props 
-}, ref) => {
-  const sizeClasses = {
-    sm: "h-4 w-4",
-    md: "h-6 w-6",
-    lg: "h-8 w-8", 
-    xl: "h-12 w-12"
-  }
-  
-  const textSizeClasses = {
-    sm: "text-sm",
-    md: "text-base",
-    lg: "text-lg",
-    xl: "text-xl"
-  }
-  
+  ref,
+  ...props
+}: LoadingSpinnerProps) {
   const content = (
-    <div className={cn(
-      "flex items-center gap-3",
-      centered && "justify-center",
-      className
-    )}>
-      <Loader2 className={cn("animate-spin", sizeClasses[size])} />
+    <div
+      className={cn(
+        "flex items-center gap-3",
+        centered && "justify-center",
+        className
+      )}
+    >
+      <Loader2 className={cn("animate-spin", SIZE_CLASSES[size])} />
       {text && (
-        <span className={cn("text-muted-foreground", textSizeClasses[size])}>
+        <span className={cn("text-muted-foreground", TEXT_SIZE_CLASSES[size])}>
           {text}
         </span>
       )}
     </div>
   )
-  
+
   if (overlay) {
     return (
       <div
@@ -60,7 +60,7 @@ const LoadingSpinner = React.forwardRef<
       </div>
     )
   }
-  
+
   return (
     <div
       ref={ref}
@@ -70,8 +70,6 @@ const LoadingSpinner = React.forwardRef<
       {content}
     </div>
   )
-})
-
-LoadingSpinner.displayName = "LoadingSpinner"
+}
 
 export { LoadingSpinner, type LoadingSpinnerProps }

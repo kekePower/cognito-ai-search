@@ -11,10 +11,8 @@
     "test": "node --import ./tests/loader.mjs --test tests/*.test.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.9.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "date-fns": "4.4.0",
     "geist": "^1.9.2",
     "jspdf": "^4.2.1",
     "katex": "^0.19.1",
@@ -24,7 +22,6 @@
     "radix-ui": "^1.8.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.93.0",
     "react-markdown": "^10.1.0",
     "react-syntax-highlighter": "^16.1.2",
     "rehype-katex": "^7.0.1",
