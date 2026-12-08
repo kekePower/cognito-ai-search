@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import dynamic from 'next/dynamic'
 import {
   AlertTriangle,
   BookmarkPlus,
@@ -16,10 +15,7 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import type { DeepAnalysisResponse } from '@/lib/api/types'
-
-const MarkdownRenderer = dynamic(() =>
-  import('@/lib/markdown-renderer').then((module) => module.MarkdownRenderer)
-)
+import { MarkdownRenderer } from '@/lib/markdown-renderer'
 
 interface DeepAnalysisPanelProps {
   query: string

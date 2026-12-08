@@ -265,23 +265,20 @@
   100% { transform: translateX(260%); }
 }
 
-/* Warm completion glow when the AI response lands */
-.ai-card-arrived {
+/* Pure-CSS warm arrival glow overlay (fades out cleanly with zero React state) */
+.ai-card-arrived-overlay {
+  opacity: 0;
+  border: 1px solid color-mix(in srgb, var(--primary) 68%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
+
   @media (prefers-reduced-motion: no-preference) {
-    animation: ai-arrival-glow 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: ai-arrival-overlay 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 }
 
-@keyframes ai-arrival-glow {
-  0% {
-    border-color: color-mix(in srgb, var(--primary) 70%, var(--border));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent),
-                0 8px 24px -12px color-mix(in srgb, var(--primary) 30%, transparent);
-  }
-  100% {
-    border-color: var(--border);
-    box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 4%, transparent);
-  }
+@keyframes ai-arrival-overlay {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* Editorial cascading reveal for AI Markdown blocks */

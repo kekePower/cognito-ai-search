@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import dynamic from 'next/dynamic'
 import {
   BookmarkPlus,
   Check,
@@ -17,10 +16,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { FollowUpTurn, LocalDocResult, SearchResult } from '@/lib/api/types'
-
-const MarkdownRenderer = dynamic(() =>
-  import('@/lib/markdown-renderer').then((module) => module.MarkdownRenderer)
-)
+import { MarkdownRenderer } from '@/lib/markdown-renderer'
 
 interface FollowUpThreadProps {
   originalQuery: string

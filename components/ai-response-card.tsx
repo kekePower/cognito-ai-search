@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
+import { useState } from 'react'
 import { AlertTriangle, BookmarkPlus, Check, Copy, Download, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { SmoothHeight } from '@/components/ui/smooth-height'
+import { MarkdownRenderer } from '@/lib/markdown-renderer'
 
 function ResponseSkeleton({ stageLabel }: { stageLabel: string }) {
   return (
@@ -30,13 +30,6 @@ function ResponseSkeleton({ stageLabel }: { stageLabel: string }) {
     </div>
   )
 }
-
-const MarkdownRenderer = dynamic(
-  () => import('@/lib/markdown-renderer').then((module) => module.MarkdownRenderer),
-  {
-    loading: () => <ResponseSkeleton stageLabel="Formatting response..." />,
-  }
-)
 
 interface AIResponseCardProps {
   query?: string
@@ -65,33 +58,10 @@ export default function AIResponseCard({
 }: AIResponseCardProps) {
   const [copiedToClipboard, setCopiedToClipboard] = useState(false)
   const [isSavingMemory, setIsSavingMemory] = useState(false)
-  const [savedToMemory, setSavedToMemory] = useState(false)
-  const [justArrived, setJustArrived] = useState(false)
-  const prevBusyRef = useRef(isAiLoading || isOptimizing)
+  const [savedForResponse, setSavedForResponse] = useState<string | null>(null)
 
   const isBusy = isOptimizing || isAiLoading || !response
-
-  // Preload MarkdownRenderer chunk while AI is generating so there is zero flash on arrival
-  useEffect(() => {
-    void import('@/lib/markdown-renderer')
-  }, [])
-
-  // Reset saved state when a new response arrives
-  useEffect(() => {
-    setSavedToMemory(false)
-  }, [response])
-
-  // Trigger a subtle completion pulse when transitioning from loading -> ready
-  useEffect(() => {
-    const wasBusy = prevBusyRef.current
-    prevBusyRef.current = isBusy
-
-    if (wasBusy && !isBusy && response && !isError) {
-      setJustArrived(true)
-      const timer = setTimeout(() => setJustArrived(false), 900)
-      return () => clearTimeout(timer)
-    }
-  }, [isBusy, response, isError])
+  const savedToMemory = Boolean(response && savedForResponse === response)
 
   const copyToClipboard = async () => {
     try {
@@ -134,7 +104,7 @@ export default function AIResponseCard({
       if (!res.ok || !data.saved) {
         throw new Error(data.error || 'Failed to save to memory')
       }
-      setSavedToMemory(true)
+      setSavedForResponse(response)
       toast.success(`Saved to ${data.provider}`)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to save to memory')
@@ -153,12 +123,19 @@ export default function AIResponseCard({
       ? `Synthesizing answer with ${model}...`
       : 'Synthesizing insights...'
 
+  const transitionKey = isBusy ? 'loading' : isError ? 'error' : `ready:${query}:${response.length}`
+
   return (
-    <div
-      className={`relative overflow-hidden rounded-md border bg-card transition-colors duration-300 ${
-        justArrived ? 'ai-card-arrived' : ''
-      }`}
-    >
+    <div className="relative overflow-hidden rounded-md border bg-card">
+      {/* Pure CSS arrival border sheen: plays once on mount with zero extra React state */}
+      {!isBusy && !isError && response && (
+        <div
+          key={transitionKey}
+          aria-hidden="true"
+          className="ai-card-arrived-overlay pointer-events-none absolute inset-0 rounded-md"
+        />
+      )}
+
       {/* Top progress beam while busy */}
       <div
         aria-hidden="true"
@@ -194,7 +171,7 @@ export default function AIResponseCard({
           </div>
         )}
 
-        <SmoothHeight durationMs={440}>
+        <SmoothHeight transitionKey={transitionKey} durationMs={420}>
           {isBusy ? (
             <ResponseSkeleton stageLabel={stageLabel} />
           ) : isError ? (

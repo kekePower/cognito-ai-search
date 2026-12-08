@@ -169,7 +169,7 @@ export function SearchResultsContainer({
             onRegenerate={isAiError ? onRetryAi : undefined}
           />
 
-          <SmoothHeight durationMs={360}>
+          <SmoothHeight transitionKey={showFollowUp ? `open:${followUpTurns.length}` : 'closed'} durationMs={360}>
             {showFollowUp && (
               <div className="followup-reveal">
                 <FollowUpThread
@@ -231,7 +231,10 @@ export function SearchResultsContainer({
             </div>
           </div>
 
-          <SmoothHeight durationMs={380}>
+          <SmoothHeight
+            transitionKey={isWebLoading && searchResults.length === 0 ? 'loading' : `web:${searchResults.length}`}
+            durationMs={380}
+          >
             {isWebLoading && searchResults.length === 0 ? (
               <WebResultsSkeleton />
             ) : (

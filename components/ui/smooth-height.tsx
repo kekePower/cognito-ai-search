@@ -1,107 +1,140 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 interface SmoothHeightProps {
   children: React.ReactNode
+  /**
+   * Optional key that signals a state swap (e.g. "loading" -> "ready").
+   * When it changes, height is locked pre-paint in useLayoutEffect and smoothly
+   * interpolated to the new natural height with zero extra React re-renders.
+   */
+  transitionKey?: string | number | boolean
   className?: string
   durationMs?: number
 }
 
 /**
- * Smoothly animates container height across dynamic content changes (e.g. loading
- * skeleton -> rendered AI response) in all browsers including Firefox and Safari.
- * Releases back to `height: auto; overflow: visible` once settled so focus rings
- * and popovers are never clipped.
+ * Cross-browser pre-paint smooth height transition (Firefox, Zen, Chrome, Safari).
+ * Runs purely via DOM style transitions with zero extra React state re-renders,
+ * avoiding post-paint flashes or duplicate repaints.
  */
 export function SmoothHeight({
   children,
+  transitionKey,
   className = '',
   durationMs = 420,
 }: SmoothHeightProps) {
   const outerRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
-  const prevHeightRef = useRef<number | null>(null)
-  const rafRef = useRef<number | null>(null)
+  const lastHeightRef = useRef<number | null>(null)
+  const prevKeyRef = useRef<string | number | boolean | undefined>(transitionKey)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [heightStyle, setHeightStyle] = useState<number | 'auto'>('auto')
-  const [isAnimating, setIsAnimating] = useState(false)
 
+  // Keep lastHeightRef quietly up-to-date while idle (no state updates)
   useEffect(() => {
     const inner = innerRef.current
     if (!inner || typeof ResizeObserver === 'undefined') return
+
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      if (!entry) return
+      const outer = outerRef.current
+      // Only record resting height when not mid-transition
+      if (!outer || outer.style.height === '') {
+        lastHeightRef.current = Math.round(entry.contentRect.height)
+      }
+    })
+    ro.observe(inner)
+    return () => ro.disconnect()
+  }, [])
+
+  // Pre-paint height interpolation whenever transitionKey changes
+  useLayoutEffect(() => {
+    const outer = outerRef.current
+    const inner = innerRef.current
+    if (!outer || !inner) return
+
+    const nextHeight = Math.round(inner.getBoundingClientRect().height)
+
+    // Initial mount: record height without animating
+    if (lastHeightRef.current === null) {
+      lastHeightRef.current = nextHeight
+      prevKeyRef.current = transitionKey
+      return
+    }
+
+    const keyChanged = prevKeyRef.current !== transitionKey
+    prevKeyRef.current = transitionKey
+
+    const prevHeight = lastHeightRef.current
+    lastHeightRef.current = nextHeight
+
+    if (!keyChanged || Math.abs(nextHeight - prevHeight) < 2) {
+      return
+    }
 
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0]
-      if (!entry) return
-      const nextHeight = Math.round(entry.contentRect.height)
+    if (reducedMotion) {
+      outer.style.height = ''
+      outer.style.overflow = ''
+      outer.style.transition = ''
+      return
+    }
 
-      if (prevHeightRef.current === null) {
-        prevHeightRef.current = nextHeight
-        return
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+
+    // Lock to previous height BEFORE the browser paints the new content
+    outer.style.transition = 'none'
+    outer.style.overflow = 'hidden'
+    outer.style.height = `${prevHeight}px`
+
+    // Flush layout so the transition starts cleanly from prevHeight
+    void outer.offsetHeight
+
+    outer.style.transition = `height ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`
+    outer.style.height = `${nextHeight}px`
+
+    const cleanup = () => {
+      outer.style.height = ''
+      outer.style.overflow = ''
+      outer.style.transition = ''
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current)
+        timerRef.current = null
       }
+    }
 
-      const prevHeight = prevHeightRef.current
-      if (Math.abs(nextHeight - prevHeight) < 2) {
-        return
+    const onEnd = (event: TransitionEvent) => {
+      if (event.target === outer && event.propertyName === 'height') {
+        outer.removeEventListener('transitionend', onEnd)
+        cleanup()
       }
+    }
 
-      prevHeightRef.current = nextHeight
-
-      if (reducedMotion) {
-        setHeightStyle('auto')
-        setIsAnimating(false)
-        return
-      }
-
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
-      if (timerRef.current !== null) clearTimeout(timerRef.current)
-
-      // Lock to current rendered height before transitioning to target height
-      const currentVisualHeight = outerRef.current
-        ? Math.round(outerRef.current.getBoundingClientRect().height)
-        : prevHeight
-
-      setIsAnimating(true)
-      setHeightStyle(currentVisualHeight)
-
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = requestAnimationFrame(() => {
-          setHeightStyle(nextHeight)
-        })
-      })
-
-      timerRef.current = setTimeout(() => {
-        setHeightStyle('auto')
-        setIsAnimating(false)
-      }, durationMs + 40)
-    })
-
-    observer.observe(inner)
+    outer.addEventListener('transitionend', onEnd)
+    timerRef.current = setTimeout(() => {
+      outer.removeEventListener('transitionend', onEnd)
+      cleanup()
+    }, durationMs + 80)
 
     return () => {
-      observer.disconnect()
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
-      if (timerRef.current !== null) clearTimeout(timerRef.current)
+      outer.removeEventListener('transitionend', onEnd)
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
     }
-  }, [durationMs])
+  }, [transitionKey, durationMs])
 
   return (
-    <div
-      ref={outerRef}
-      className={className}
-      style={{
-        height: heightStyle === 'auto' ? 'auto' : `${heightStyle}px`,
-        overflow: isAnimating ? 'hidden' : 'visible',
-        transition: isAnimating
-          ? `height ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`
-          : undefined,
-      }}
-    >
+    <div ref={outerRef} className={className}>
       <div ref={innerRef}>{children}</div>
     </div>
   )
