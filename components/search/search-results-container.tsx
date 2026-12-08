@@ -1,18 +1,20 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Bot, Globe, Loader2 } from 'lucide-react'
+import { Bot, Globe } from 'lucide-react'
 import { toast } from 'sonner'
 import AIResponseCard from '@/components/ai-response-card'
 import SearchResults from '@/components/search-results'
 import { FollowUpThread } from '@/components/followup-thread'
 import { DeepAnalysisPanel } from '@/components/deep-analysis-panel'
 import { LocalDocsResults } from '@/components/search/local-docs-results'
+import { SmoothHeight } from '@/components/ui/smooth-height'
 import type {
   DeepAnalysisResponse,
   FollowUpTurn,
   LocalDocResult,
   SearchResult,
+  SearchScope,
 } from '@/lib/api/types'
 
 interface SearchResultsContainerProps {
@@ -22,11 +24,30 @@ interface SearchResultsContainerProps {
   aiResponse: string
   activeModel?: string
   selectedModel?: string
+  isWebLoading?: boolean
   isAiLoading: boolean
   isOptimizing?: boolean
   optimizedQuery?: string
+  searchScope?: SearchScope
   memoryEnabled?: boolean
   onRetryAi?: () => void
+}
+
+function WebResultsSkeleton() {
+  return (
+    <div className="space-y-4">
+      {[1, 2, 3].map((item) => (
+        <div key={item} className="rounded-md border bg-card p-6 space-y-3">
+          <div className="h-3 w-44 rounded bg-muted shimmer" />
+          <div className="h-5 w-3/4 rounded bg-muted shimmer" />
+          <div className="space-y-2">
+            <div className="h-3.5 w-full rounded bg-muted/80 shimmer" />
+            <div className="h-3.5 w-5/6 rounded bg-muted/80 shimmer" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function SearchResultsContainer({
@@ -36,9 +57,11 @@ export function SearchResultsContainer({
   aiResponse,
   activeModel,
   selectedModel,
+  isWebLoading = false,
   isAiLoading,
-  isOptimizing,
+  isOptimizing = false,
   optimizedQuery,
+  searchScope = 'web',
   memoryEnabled = false,
   onRetryAi,
 }: SearchResultsContainerProps) {
@@ -112,38 +135,43 @@ export function SearchResultsContainer({
     }
   }
 
+  const showAiPanel = isOptimizing || isAiLoading || Boolean(aiResponse)
+  const showFollowUp = !isOptimizing && !isAiLoading && Boolean(aiResponse) && !isAiError && aiResponse.length > 20
+  const showWebSection = searchScope !== 'docs' && (isWebLoading || searchResults.length > 0)
+
   return (
     <div className="space-y-8">
-      <div className="surface-panel rounded-md p-4 sm:p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="rounded-md border bg-muted p-2">
-            <Bot className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xl font-semibold text-foreground">AI Analysis</h3>
+      {showAiPanel && (
+        <div className="surface-panel rounded-md p-4 sm:p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="rounded-md border bg-muted p-2">
+              <Bot className="h-6 w-6 text-primary" />
             </div>
-            <p className="text-sm text-muted-foreground">Local summary and context</p>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xl font-semibold text-foreground">AI Analysis</h3>
+              </div>
+              <p className="text-sm text-muted-foreground">Local summary and context</p>
+            </div>
           </div>
-        </div>
 
-        <div>
-          {aiResponse ? (
-            <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220">
-              <AIResponseCard
-                query={query}
-                response={aiResponse}
-                model={activeModel || selectedModel}
-                isAiLoading={isAiLoading}
-                isOptimizing={isOptimizing}
-                optimizedQuery={optimizedQuery}
-                isError={isAiError}
-                memoryEnabled={memoryEnabled}
-                sourceUrls={searchResults.map((r) => r.url)}
-                onRegenerate={isAiError ? onRetryAi : undefined}
-              />
+          {/* Persistent AIResponseCard shell: smoothly expands without unmounting/remounting */}
+          <AIResponseCard
+            query={query}
+            response={aiResponse}
+            model={activeModel || selectedModel}
+            isAiLoading={isAiLoading}
+            isOptimizing={isOptimizing}
+            optimizedQuery={optimizedQuery}
+            isError={isAiError}
+            memoryEnabled={memoryEnabled}
+            sourceUrls={searchResults.map((r) => r.url)}
+            onRegenerate={isAiError ? onRetryAi : undefined}
+          />
 
-              {!isAiLoading && !isAiError && aiResponse.length > 20 && (
+          <SmoothHeight durationMs={360}>
+            {showFollowUp && (
+              <div className="followup-reveal">
                 <FollowUpThread
                   originalQuery={query}
                   initialResponse={aiResponse}
@@ -154,24 +182,14 @@ export function SearchResultsContainer({
                   turns={followUpTurns}
                   onTurnsChange={setFollowUpTurns}
                 />
-              )}
-            </div>
-          ) : isAiLoading ? (
-            <div className="relative rounded-md border bg-muted p-6">
-              <div className="flex items-center justify-center gap-3 text-primary">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                <span className="text-sm font-medium">Generating insights...</span>
               </div>
-            </div>
-          ) : null}
+            )}
+          </SmoothHeight>
         </div>
-      </div>
+      )}
 
       {deepTarget && (
-        <div
-          ref={deepPanelRef}
-          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220"
-        >
+        <div ref={deepPanelRef} className="ai-response-reveal">
           <DeepAnalysisPanel
             query={query}
             targetTitle={deepTarget.title}
@@ -189,9 +207,13 @@ export function SearchResultsContainer({
         </div>
       )}
 
-      {localResults.length > 0 && <LocalDocsResults results={localResults} />}
+      {localResults.length > 0 && (
+        <div className="ai-response-reveal">
+          <LocalDocsResults results={localResults} />
+        </div>
+      )}
 
-      {searchResults.length > 0 && (
+      {showWebSection && (
         <div className="surface-panel rounded-md p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-6">
             <div className="rounded-md border bg-muted p-2">
@@ -201,19 +223,29 @@ export function SearchResultsContainer({
               <div className="flex items-center gap-2">
                 <h3 className="text-xl font-semibold text-foreground">Web Results</h3>
               </div>
-              <p className="text-sm text-muted-foreground">Results from SearXNG</p>
+              <p className="text-sm text-muted-foreground">
+                {isWebLoading && searchResults.length === 0
+                  ? 'Fetching private results from SearXNG...'
+                  : 'Results from SearXNG'}
+              </p>
             </div>
           </div>
 
-          <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220 overflow-visible">
-            <SearchResults
-              results={searchResults}
-              query={query}
-              analyzingUrl={deepLoading ? deepTarget?.url || null : null}
-              activeAnalyzedUrl={deepTarget?.url || null}
-              onDeepAnalyze={handleDeepAnalyze}
-            />
-          </div>
+          <SmoothHeight durationMs={380}>
+            {isWebLoading && searchResults.length === 0 ? (
+              <WebResultsSkeleton />
+            ) : (
+              <div className="ai-response-reveal overflow-visible">
+                <SearchResults
+                  results={searchResults}
+                  query={query}
+                  analyzingUrl={deepLoading ? deepTarget?.url || null : null}
+                  activeAnalyzedUrl={deepTarget?.url || null}
+                  onDeepAnalyze={handleDeepAnalyze}
+                />
+              </div>
+            )}
+          </SmoothHeight>
         </div>
       )}
     </div>

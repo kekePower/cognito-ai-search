@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Form from 'next/form'
 import Link from 'next/link'
-import { AlertTriangle, Bot, Clock, Globe, Loader2, Search, X } from 'lucide-react'
+import { AlertTriangle, Bot, Clock, Globe, Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { SearchButton } from '@/components/search-button'
@@ -163,46 +163,52 @@ export default function SearchContainer() {
   )
 
   const hasAnyResults = searchResults.length > 0 || localResults.length > 0
+  const showWorkspace = hasSearched && !isConfigError
   const showNoResults =
-    hasSearched && !isLoading && !isOptimizing && !hasAnyResults && !aiResponse && query && !isConfigError
-  const showResults =
-    hasSearched && !isOptimizing && (hasAnyResults || (Boolean(aiResponse) && !isConfigError))
+    hasSearched &&
+    !isLoading &&
+    !isOptimizing &&
+    !isAiLoading &&
+    !hasAnyResults &&
+    !aiResponse &&
+    Boolean(query) &&
+    !isConfigError
 
   return (
     <div className="relative">
       <div className="container mx-auto px-4 pt-8 pb-12 text-foreground">
         <div className="w-full max-w-6xl mx-auto">
           <div
-            className={`surface-panel relative overflow-hidden rounded-md ${
-              showResults ? 'p-4 mb-6' : 'p-4 sm:p-6 md:p-8 mb-8'
+            className={`surface-panel relative overflow-hidden rounded-md transition-[padding,margin] duration-300 ${
+              showWorkspace ? 'p-4 mb-6' : 'p-4 sm:p-6 md:p-8 mb-8'
             }`}
           >
             <div
               className={`text-center transition-[margin] duration-300 ${
-                showResults ? 'mb-4' : 'mb-8'
+                showWorkspace ? 'mb-4' : 'mb-8'
               }`}
             >
               <Button
                 onClick={() => router.push('/', { scroll: false })}
                 variant="ghost"
                 className={`mx-auto flex h-auto max-w-full items-center justify-center gap-3 whitespace-normal rounded-md px-2 py-2 text-foreground hover:bg-muted ${
-                  showResults ? 'mb-3' : 'mb-6'
+                  showWorkspace ? 'mb-2' : 'mb-6'
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <Search
-                    className={`text-primary ${showResults ? 'sm:size-8' : 'sm:size-10'}`}
+                    className={`text-primary transition-all duration-300 ${showWorkspace ? 'sm:size-8' : 'sm:size-10'}`}
                   />
                 </div>
                 <h1
                   className={`font-semibold tracking-tight text-foreground transition-[font-size] duration-300 ${
-                    showResults ? 'text-2xl sm:text-3xl' : 'text-2xl sm:text-4xl md:text-5xl'
+                    showWorkspace ? 'text-2xl sm:text-3xl' : 'text-2xl sm:text-4xl md:text-5xl'
                   }`}
                 >
                   Cognito AI Search
                 </h1>
               </Button>
-              {!showResults && (
+              {!showWorkspace && (
                 <p className="mx-auto max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
                   Private web search with local AI summaries. Ask directly, keep the workflow on your own infrastructure.
                 </p>
@@ -211,7 +217,7 @@ export default function SearchContainer() {
 
             <div
               className={`mx-auto transition-[max-width,margin] duration-300 ${
-                showResults ? 'max-w-3xl mb-4' : 'max-w-4xl mb-8'
+                showWorkspace ? 'max-w-3xl mb-1' : 'max-w-4xl mb-8'
               }`}
             >
               <Form action="/" onSubmit={handleFormSubmit} className="relative group">
@@ -276,42 +282,15 @@ export default function SearchContainer() {
               )}
             </div>
 
-            {!showResults && !isOptimizing && (
-              <div
-                className={`max-w-6xl mx-auto mt-10 mb-4 transition-all duration-500 ${
-                  isLoading
-                    ? 'opacity-0 transform translate-y-4'
-                    : 'opacity-100 transform translate-y-0'
-                }`}
-              >
+            {!showWorkspace && (
+              <div className="max-w-6xl mx-auto mt-10 mb-4">
                 <SearchSuggestions onSuggestionClick={handleSuggestionClick} />
-              </div>
-            )}
-
-            {isLoading && (
-              <div
-                className={`rounded-md border bg-muted p-8 text-center transition-all duration-500 ${
-                  isLoading
-                    ? 'opacity-100 transform translate-y-0 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-220'
-                    : 'opacity-0 transform translate-y-4'
-                }`}
-              >
-                <div className="flex items-center justify-center gap-3 text-primary">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                  <span className="text-lg font-medium">
-                    {isOptimizing
-                      ? 'Optimizing the search query'
-                      : searchScope === 'docs'
-                        ? 'Searching local documents'
-                        : 'Searching...'}
-                  </span>
-                </div>
               </div>
             )}
           </div>
 
           <div className="mt-8 w-full">
-            {recentSearches.length > 0 && !hasSearched && !showResults && (
+            {recentSearches.length > 0 && !showWorkspace && (
               <div
                 className={`surface-panel rounded-md p-6 mb-8 transition-all duration-500 ${
                   isLoading
@@ -357,7 +336,7 @@ export default function SearchContainer() {
               </div>
             )}
 
-            {!hasSearched && !showResults && (
+            {!showWorkspace && (
               <div className="mt-8 w-full">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Link href="/how-it-works" passHref>
@@ -391,8 +370,8 @@ export default function SearchContainer() {
               </div>
             )}
 
-            {showResults && (
-              <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 motion-safe:duration-220 motion-safe:ease-out">
+            {showWorkspace && !showNoResults && (
+              <div className="ai-response-reveal">
                 <SearchResultsContainer
                   query={query}
                   searchResults={searchResults}
@@ -400,9 +379,11 @@ export default function SearchContainer() {
                   aiResponse={aiResponse}
                   activeModel={activeModel}
                   selectedModel={selectedModel}
+                  isWebLoading={isLoading}
                   isAiLoading={isAiLoading}
                   isOptimizing={isOptimizing}
                   optimizedQuery={optimizedQuery}
+                  searchScope={searchScope}
                   memoryEnabled={Boolean(capabilities?.features?.memoryEnabled)}
                   onRetryAi={retryAi}
                 />
