@@ -1,6 +1,6 @@
-# Cognito AI Search v1.3.0 setup guide
+# Cognito AI Search v1.4.0 setup guide
 
-This document contains detailed technical information about setting up and configuring Cognito AI Search v1.3.0. For a general overview, please see the [README.md](../README.md).
+This document contains detailed technical information about setting up and configuring Cognito AI Search v1.4.0. For a general overview, please see the [README.md](../README.md).
 
 ## Table of Contents
 - [Prerequisites](#prerequisites)
@@ -11,7 +11,7 @@ This document contains detailed technical information about setting up and confi
 - [Production Deployment](#production-deployment)
 - [Docker Deployment](#docker-deployment)
 - [IPv6 Support Configuration](#ipv6-support-configuration)
-- [v1.3.0 release notes](RELEASE_NOTES_v1.3.0.md)
+- [v1.4.0 release notes](RELEASE_NOTES_v1.4.0.md)
 - [Troubleshooting](#troubleshooting)
 
 ## Prerequisites
@@ -245,7 +245,7 @@ docker run -d \
 
 **Available Docker Hub Tags:**
 - `kekepower/cognito-ai-search:latest` - Latest stable release
-- `kekepower/cognito-ai-search:1.3.0` - Pin to the v1.3.0 release
+- `kekepower/cognito-ai-search:1.4.0` - Pin to the v1.4.0 release
 
 **Environment Variables:**
 - `OLLAMA_API_URL`: URL for your Ollama instance

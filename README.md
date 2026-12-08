@@ -4,14 +4,14 @@ Cognito AI Search offers a secure and private way to find information and get an
 
 In an online world where tracking is common, Cognito AI Search provides an alternative. It allows you to explore the web and interact with artificial intelligence without concerns about your search history or personal data being collected or analyzed by third parties.
 
-## What’s new in v1.3.0
+## What’s new in v1.4.0
 
-- Warm light and dark themes that follow your saved choice or your system preference.
-- A simpler search interface, clearer loading and error states, and a consistent layout across search and documentation.
-- A smaller shared stylesheet and on-demand styling for math in AI answers.
-- Modern browser support starting at Chrome and Edge 111, Firefox 128, and Safari 16.4.
+- Live model selector and query optimization toggle directly under the search bar—no restarts required.
+- Multi-backend AI support for both Ollama and OpenAI-compatible servers (vLLM, LM Studio, Open WebUI, llama.cpp).
+- Multi-turn follow-up questions on generated responses, Deep AI Analysis for individual web results, zero-DB local document RAG, and opt-in Save to Memory (`mem0` / webhook).
+- Browser OpenSearch support, real favicons, multi-language search preservation, smooth response reveal transitions, and redesigned editorial PDF reports.
 
-See the [v1.3.0 release notes](docs/RELEASE_NOTES_v1.3.0.md) for upgrade details.
+See the [v1.4.0 release notes](docs/RELEASE_NOTES_v1.4.0.md) for upgrade details.
 
 ## What Can Cognito AI Search Do For You?
 
@@ -63,8 +63,8 @@ docker run -d \
 
 **Available Tags:**
 - `kekepower/cognito-ai-search:latest` - Latest stable release
-- `kekepower/cognito-ai-search:1.3.0` - Current stable version
-- `kekepower/cognito-ai-search:1.2.1` - Previous version
+- `kekepower/cognito-ai-search:1.4.0` - Current stable version
+- `kekepower/cognito-ai-search:1.3.0` - Previous version
 
 **Key Environment Variables:**
 - `OLLAMA_API_URL` - URL to your Ollama instance
