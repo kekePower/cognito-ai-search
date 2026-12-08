@@ -8,6 +8,3 @@ onlyBuiltDependencies:
   - core-js
   - sharp
   - unrs-resolver
-peerDependencyRules:
-  allowedVersions:
-    tailwindcss: '4'
