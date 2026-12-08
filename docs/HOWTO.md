@@ -16,7 +16,7 @@ This document contains detailed technical information about setting up and confi
 
 ## Prerequisites
 
-- Node.js 20.9+ and pnpm (the Docker image uses Node.js 24)
+- Node.js 20.9+ and pnpm (the Docker image uses Node.js 26)
 - Self-hosted SearXNG instance (or public instance URL)
 - Ollama v0.30.0+ installed and running with desired models
 - (Optional) Redis for caching (recommended for SearXNG)

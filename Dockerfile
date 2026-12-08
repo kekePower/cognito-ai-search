@@ -1,5 +1,5 @@
 # ---- Shared toolchain ----
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 WORKDIR /app
 
 RUN npm install -g pnpm@12.28.0
