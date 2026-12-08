@@ -10,7 +10,6 @@ export function cn(...inputs: ClassValue[]) {
 // in case we need to clean responses on the client side
 export function cleanResponse(text: string): string {
   if (!text) return "";
-  console.log(`Initial cleanResponse input: [${text}]`);
 
   let cleaned = text;
 
@@ -30,7 +29,6 @@ export function cleanResponse(text: string): string {
 
   // Remove Zero Width No-Break Space (BOM, U+FEFF) and Zero Width Space (U+200B) characters
   cleaned = cleaned.replace(/[\uFEFF\u200B]/g, "");
-  console.log(`After ZWS removal: [${cleaned}]`);
 
   // --- Numbered List Formatting ---
   // Uses H_SPACE_CLASS_STR for comprehensive horizontal whitespace and ANY_NL_CLASS_STR for newlines.

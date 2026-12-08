@@ -37,10 +37,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Prompt is required' }, { status: 400 })
     }
 
-    console.log(
-      `[AI API] Generating response via ${config.llmProvider} (model: ${model || config.defaultModel || 'auto'})`
-    )
-
     const { content, model: usedModel } = await generateCompletion(
       {
         systemPrompt: AI_SUMMARY_SYSTEM_PROMPT,

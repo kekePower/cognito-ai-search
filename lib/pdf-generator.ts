@@ -127,7 +127,6 @@ export class MarkdownPDFGenerator {
     baseColor: [number, number, number],
     currentX: number
   ): number {
-    console.log(`[PDFGenerator] parseInlineMarkdown started. Line: "${line.substring(0, 70)}", BaseFont: ${baseFontType}`);
     let remainingLine = line;
     let localX = currentX;
     const pageContentWidth = this.pageWidth - this.margin * 2; // Max width for content on the page
@@ -256,7 +255,6 @@ export class MarkdownPDFGenerator {
    * Parse and format markdown content
    */
   private parseMarkdown(text: string): void {
-    console.log('[PDFGenerator] parseMarkdown called. Text length:', text.length); // Log entry
     const lines = text.split('\n');
     let inMathBlock = false;
     let currentMathBlock: string[] = [];
@@ -271,10 +269,8 @@ export class MarkdownPDFGenerator {
           if (inMathBlock) {
             // End of math block
             inMathBlock = false;
-            console.log('[PDFGenerator] Math block END detected.');
             if (currentMathBlock.length > 0) {
-              const mathContent = currentMathBlock.join('\n'); 
-              console.log(`[PDFGenerator] Processing Math Block Content: ${mathContent.substring(0,100)}`);
+              const mathContent = currentMathBlock.join('\n');
               // Render the math content
               this.addText(mathContent, this.codeFontSize, 'courier', this.codeFontColor, this.codeFontSize * this.lineHeightFactor, this.codeBlockIndent);
             }
@@ -285,7 +281,6 @@ export class MarkdownPDFGenerator {
           } else {
             // Start of math block
             inMathBlock = true;
-            console.log('[PDFGenerator] Math block START detected.');
             // Add space before the math block (half a standard line height)
             this.yPosition += (this.defaultFontSize * 0.352778 * this.lineHeightFactor) * 0.5;
             this.checkPageBreak();
@@ -446,7 +441,6 @@ export class MarkdownPDFGenerator {
     markdownContent: string,
     options: PDFGenerationOptions = {}
   ): Promise<void> {
-    console.log('[PDFGenerator] generatePDF called. Options:', options, 'Content length:', markdownContent.length); // Log entry
     try {
       // Extract title if not provided
       const title = options.title || this.extractTitle(markdownContent);

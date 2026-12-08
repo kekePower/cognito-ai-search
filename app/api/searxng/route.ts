@@ -37,17 +37,12 @@ async function executeSearch(params: {
 
   if (shouldOptimize) {
     optimizedQuery = await optimizeSearchQuery(params.query, params.model, config)
-    console.log(`[SearXNG API] Query optimized: "${params.query}" -> "${optimizedQuery}"`)
-  } else {
-    console.log(`[SearXNG API] Skipping query optimization for: "${params.query}"`)
   }
 
   const results = await fetchSearchResults(optimizedQuery, config.searxngApiUrl, {
     language: params.language,
     acceptLanguage: params.acceptLanguage,
   })
-
-  console.log(`[SearXNG API] Found ${results.length} results for "${optimizedQuery}"`)
 
   const response: SearchApiResponse = {
     results,
