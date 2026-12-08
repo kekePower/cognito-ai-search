@@ -157,6 +157,7 @@ export function SearchResultsContainer({
             isError={isAiError}
             memoryEnabled={memoryEnabled}
             sourceUrls={searchResults.map((r) => r.url)}
+            sources={searchResults.map((r) => ({ title: r.title, url: r.url }))}
             onRegenerate={isAiError ? onRetryAi : undefined}
           />
 

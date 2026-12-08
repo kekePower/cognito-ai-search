@@ -57,13 +57,14 @@ export function DeepAnalysisPanel({
     if (!data?.analysis) return
     try {
       const { generateMarkdownPDF } = await import('@/lib/pdf-generator')
-      await generateMarkdownPDF(
-        `# Deep Analysis: ${data.sourceTitle}\n\nSource: ${data.sourceUrl}\n\n${data.analysis}`,
-        {
-          headerText: 'Cognito AI Search - Deep Analysis Report',
-          includeTimestamp: true,
-        }
-      )
+      await generateMarkdownPDF(data.analysis, {
+        title: `Deep Analysis: ${data.sourceTitle}`,
+        subtitle: 'Deep AI Source Analysis Report',
+        query,
+        model: data.model,
+        sources: [{ title: data.sourceTitle, url: data.sourceUrl }],
+        includeTimestamp: true,
+      })
     } catch {
       toast.error('Failed to export PDF')
     }

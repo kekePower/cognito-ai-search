@@ -41,6 +41,7 @@ interface AIResponseCardProps {
   optimizedQuery?: string
   memoryEnabled?: boolean
   sourceUrls?: string[]
+  sources?: Array<{ title: string; url: string }>
   onRegenerate?: () => void
 }
 
@@ -54,6 +55,7 @@ export default function AIResponseCard({
   optimizedQuery,
   memoryEnabled = false,
   sourceUrls = [],
+  sources = [],
   onRegenerate,
 }: AIResponseCardProps) {
   const [copiedToClipboard, setCopiedToClipboard] = useState(false)
@@ -77,7 +79,14 @@ export default function AIResponseCard({
     try {
       const { generateMarkdownPDF } = await import('@/lib/pdf-generator')
       await generateMarkdownPDF(response, {
-        headerText: 'Cognito AI Search - Analysis Report',
+        title: query || undefined,
+        subtitle: 'AI Search Summary Report',
+        query: optimizedQuery || query || undefined,
+        model: model || undefined,
+        sources:
+          sources.length > 0
+            ? sources
+            : sourceUrls.map((url) => ({ url })),
         includeTimestamp: true,
       })
     } catch (err) {
