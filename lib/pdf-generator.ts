@@ -811,12 +811,9 @@ export class MarkdownPDFGenerator {
 
     if (specs.underline) {
       const ruleY = this.y - 2.2
-      this.doc.setDrawColor(...PALETTE.border)
-      this.doc.setLineWidth(0.25)
-      this.doc.line(this.marginX, ruleY, this.pageWidth - this.marginX, ruleY)
-      // Short terracotta accent notch on the left
+      // Short terracotta accent bar below the heading
       this.doc.setDrawColor(...PALETTE.primary)
-      this.doc.setLineWidth(0.7)
+      this.doc.setLineWidth(0.75)
       this.doc.line(this.marginX, ruleY, this.marginX + 18, ruleY)
     }
 
@@ -1077,9 +1074,6 @@ export class MarkdownPDFGenerator {
       }
 
       if (idx < valid.length - 1) {
-        this.doc.setDrawColor(...PALETTE.border)
-        this.doc.setLineWidth(0.14)
-        this.doc.line(this.marginX + indentX, this.y, this.pageWidth - this.marginX, this.y)
         this.y += 3.2
       }
     })
