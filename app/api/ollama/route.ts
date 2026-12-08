@@ -1,163 +1,112 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getApiConfig } from '@/lib/api/config'
-import { generateAIResponse, checkOllamaHealth } from '@/lib/api/ollama'
+import { AI_SUMMARY_SYSTEM_PROMPT, generateCompletion } from '@/lib/api/llm'
 import { AIResponse } from '@/lib/api/types'
 import { cleanResponse } from '@/lib/utils'
 
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate',
+  Pragma: 'no-cache',
+  Expires: '0',
+}
+
 /**
- * POST handler for the Ollama API route
- * Generates a response using the Ollama API
+ * POST handler for the AI completion API route (Ollama + OpenAI-compatible)
  */
 export async function POST(request: NextRequest) {
   try {
-    // Get configuration - handle missing env vars gracefully
-    let config;
+    let config
     try {
-      config = getApiConfig()
+      config = getApiConfig({ requireSearxng: false, requireLlm: true })
     } catch (configError) {
-      console.error('[Ollama API] Configuration error:', configError)
+      console.error('[AI API] Configuration error:', configError)
       const response: AIResponse = {
         response: '',
-        error: 'AI assistant configuration is incomplete. Please check your environment setup.'
+        error: 'AI assistant configuration is incomplete. Please check your environment setup.',
       }
-      return NextResponse.json(response, { status: 503 })
-    }
-    
-    const requestBody = await request.json()
-    const { prompt, model = config.defaultOllamaModel } = requestBody
-
-    if (!prompt) {
-      return NextResponse.json({ error: "Prompt is required" }, { status: 400 })
+      return NextResponse.json(response, { status: 503, headers: NO_CACHE_HEADERS })
     }
 
-    console.log(`[Ollama API] Generating AI response for prompt: "${prompt.substring(0, 100)}..."`)
+    const requestBody = (await request.json()) as {
+      prompt?: string
+      model?: string
+    }
+    const { prompt, model } = requestBody
 
-    // Create system prompt
-    const systemPrompt = `/no_think
-You are an advanced AI assistant integrated into a search engine. Your primary goal is to provide the most accurate, comprehensive, and helpful responses to user queries. Strive to deliver expert-level explanations and insights. Follow these guidelines:
+    if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
+      return NextResponse.json({ error: 'Prompt is required' }, { status: 400 })
+    }
 
-1.  **Content Depth & Structure:**
-    *   Provide thorough, in-depth, and comprehensive answers.
-    *   Break down complex information into clear, logically structured sections using Markdown headings (##, ###).
-    *   Offer relevant context, background information, and detailed explanations.
-    *   When appropriate, include examples, step-by-step instructions, or relevant data.
-    *   Utilize Markdown tables, blockquotes, and other formatting elements to enhance clarity and presentation when beneficial.
-
-2.  **Accuracy & Tone:**
-    *   Ensure all information is accurate and up-to-date.
-    *   If a question is unclear or ambiguous, ask for clarification.
-    *   Always maintain a helpful, objective, and professional tone.
-    *   If you're unsure about something or if information is speculative, acknowledge it.
-
-3.  **Markdown Formatting Specifics:**
-    *   Use standard Markdown for bulleted lists (* item or - item) and ordered lists (e.g., 1. item, a. item).
-    *   CRITICALLY IMPORTANT for lists: Each list item's marker (e.g., "1.", "a.") AND its corresponding text MUST be on the SAME line.
-        *   CORRECT Example:
-            \\\`\\\`\\\`
-            1. First item.
-            a. Sub-item alpha.
-            \\\`\\\`\\\`
-        *   INCORRECT Example (DO NOT DO THIS):
-            \\\`\\\`\\\`
-            1.
-            First item.
-            \\\`\\\`\\\`
-    *   Use fenced code blocks (\`\`\`language\\ncode\\n\`\`\`) for code snippets.
-
-4.  **Focus & Relevance:**
-    *   Ensure your response directly addresses the user's query, focusing on the most relevant information to provide a complete answer.
-
-Current query: ${prompt}`;
-
-    // Generate AI response
-    const aiResponse = await generateAIResponse(
-      systemPrompt,
-      config.ollamaApiUrl,
-      model,
-      config.aiResponseMaxTokens,
-      config.ollamaTimeoutMs
+    console.log(
+      `[AI API] Generating response via ${config.llmProvider} (model: ${model || config.defaultModel || 'auto'})`
     )
 
-    // Clean the response
-    const cleanedResponse = cleanResponse(aiResponse)
+    const { content, model: usedModel } = await generateCompletion(
+      {
+        systemPrompt: AI_SUMMARY_SYSTEM_PROMPT,
+        userPrompt: prompt,
+        model: model || undefined,
+        maxTokens: config.aiResponseMaxTokens,
+        timeoutMs: config.ollamaTimeoutMs,
+      },
+      config
+    )
+
+    const cleanedResponse = cleanResponse(content)
 
     const response: AIResponse = {
-      response: cleanedResponse
+      response: cleanedResponse,
+      model: usedModel,
+    }
+
+    return NextResponse.json(response, { headers: NO_CACHE_HEADERS })
+  } catch (error: unknown) {
+    console.error('[AI API] Error:', error)
+    const message = error instanceof Error ? error.message : 'An unexpected error occurred'
+
+    const response: AIResponse = {
+      response: '',
+      error: message,
     }
 
     return NextResponse.json(response, {
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0',
-      },
-    })
-
-  } catch (error: any) {
-    console.error('[Ollama API] Error:', error)
-    
-    const response: AIResponse = {
-      response: '',
-      error: error.message || 'An unexpected error occurred'
-    }
-
-    return NextResponse.json(response, { 
       status: 500,
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0',
-      },
+      headers: NO_CACHE_HEADERS,
     })
   }
 }
 
 /**
- * GET handler for the Ollama API route
- * Generates a response using the Ollama API based on query parameters
+ * GET handler for the AI completion API route
  */
 export async function GET(request: NextRequest) {
   try {
-    // Get configuration - handle missing env vars gracefully
-    let config;
-    try {
-      config = getApiConfig()
-    } catch (configError) {
-      console.error('[Ollama API] Configuration error:', configError)
-      const response: AIResponse = {
-        response: '',
-        error: 'AI assistant configuration is incomplete. Please check your environment setup.'
-      }
-      return NextResponse.json(response, { status: 503 })
-    }
-    
     const { searchParams } = new URL(request.url)
     const prompt = searchParams.get('q')
-    
+
     if (!prompt) {
-      return NextResponse.json(
-        { error: "Query parameter 'q' is required" },
-        { status: 400 }
-      )
-    }
-    
-    const model = searchParams.get('model') || config.defaultOllamaModel
-    
-    // Forward to POST handler
-    return POST(new NextRequest(request.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, model })
-    }))
-    
-  } catch (error: any) {
-    console.error('[Ollama API] GET Error:', error)
-    
-    const response: AIResponse = {
-      response: '',
-      error: error.message || 'An unexpected error occurred'
+      return NextResponse.json({ error: "Query parameter 'q' is required" }, { status: 400 })
     }
 
-    return NextResponse.json(response, { status: 500 })
+    const model = searchParams.get('model') || undefined
+
+    return POST(
+      new NextRequest(request.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, model }),
+      })
+    )
+  } catch (error: unknown) {
+    console.error('[AI API] GET Error:', error)
+    const message = error instanceof Error ? error.message : 'An unexpected error occurred'
+    const response: AIResponse = {
+      response: '',
+      error: message,
+    }
+    return NextResponse.json(response, {
+      status: 500,
+      headers: NO_CACHE_HEADERS,
+    })
   }
 }

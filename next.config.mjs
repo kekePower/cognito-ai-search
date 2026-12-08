@@ -4,9 +4,7 @@ const nextConfig = {
     root: process.cwd(),
   },
   images: {
-    // Enable Next.js 15 image optimization features
     unoptimized: false,
-    // Add domains for remote images if needed
     remotePatterns: [
       {
         protocol: 'https',
@@ -14,29 +12,22 @@ const nextConfig = {
       },
     ],
   },
-  // Improved performance with React strict mode
   reactStrictMode: true,
-  // Make environment variables available on the client side
   env: {
-    // Explicitly defined environment variables
-    NEXT_PUBLIC_OLLAMA_API_URL: process.env.OLLAMA_API_URL,
-    NEXT_PUBLIC_SEARXNG_API_URL: process.env.SEARXNG_API_URL,
-    NEXT_PUBLIC_DEFAULT_OLLAMA_MODEL: process.env.DEFAULT_OLLAMA_MODEL,
-    // Include all other NEXT_PUBLIC_ environment variables
+    // Only forward non-secret public variables to the client bundle.
+    // Server secrets (LLM_API_KEY, OPENAI_API_KEY, MEM0_API_KEY, MEMORY_WEBHOOK_SECRET) stay server-only.
+    NEXT_PUBLIC_DEFAULT_OLLAMA_MODEL:
+      process.env.LLM_DEFAULT_MODEL || process.env.DEFAULT_OLLAMA_MODEL || '',
     ...Object.fromEntries(
       Object.entries(process.env)
         .filter(([key]) => key.startsWith('NEXT_PUBLIC_'))
         .map(([key, value]) => [key, String(value)])
     ),
   },
-  // Enable experimental features for Next.js 15
   experimental: {
-    // Enable server actions
     serverActions: {
       allowedOrigins: ['localhost:3000'],
     },
-    // Disable CSS optimization to avoid critters dependency
-    // optimizeCss: true,
   },
 }
 

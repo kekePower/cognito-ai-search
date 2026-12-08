@@ -1,24 +1,28 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { SearchResult, RecentSearch } from '@/lib/api/types'
-import { 
-  getCachedResult, 
-  cacheResults, 
-  loadRecentSearches, 
+import { LocalDocResult, RecentSearch, SearchResult, SearchScope } from '@/lib/api/types'
+import {
+  getCachedResult,
+  cacheResults,
+  loadRecentSearches,
   addToRecentSearches,
   removeRecentSearch,
   clearRecentSearches,
-  clearExpiredCache
+  clearExpiredCache,
 } from '@/lib/cache'
 import { cleanResponse } from '@/lib/utils'
 import { deduplicateRequest } from '@/lib/utils/request-deduplicator'
 
 interface UseSearchOptions {
   initialQuery?: string | string[]
+  selectedModel?: string
+  optimizeQuery?: boolean
+  searchScope?: SearchScope
 }
 
 interface UseSearchReturn {
-  optimizedQuery: string;
+  optimizedQuery: string
+  activeModel: string
   // State
   query: string
   isLoading: boolean
@@ -27,22 +31,62 @@ interface UseSearchReturn {
   isAiLoading: boolean
   aiResponse: string
   searchResults: SearchResult[]
+  localResults: LocalDocResult[]
   recentSearches: RecentSearch[]
   isInitialized: boolean
   hasSearched: boolean
-  
+
   // Actions
   setQuery: (query: string) => void
-  handleSearch: (searchQuery: string, isInitialLoad?: boolean) => Promise<void>
+  handleSearch: (searchQuery: string, options?: { isInitialLoad?: boolean; bypassCache?: boolean }) => Promise<void>
   handleRecentSearchClick: (searchQuery: string) => void
   handleRemoveRecentSearch: (query: string) => void
   handleClearRecentSearches: () => void
   retryAi: () => void
 }
 
-export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSearchReturn {
+function buildAiSynthesisPrompt(
+  query: string,
+  webResults: SearchResult[],
+  localResults: LocalDocResult[],
+  scope: SearchScope
+): string {
+  const sections: string[] = []
+
+  if (localResults.length > 0) {
+    const localBlock = localResults
+      .map((doc) => {
+        const loc = doc.section ? `${doc.filePath} — ${doc.section}` : doc.page ? `${doc.filePath} (p.${doc.page})` : doc.filePath
+        return `- [Local: ${loc}] ${doc.excerpt.substring(0, 400)}`
+      })
+      .join('\n')
+    sections.push(`Local document excerpts:\n${localBlock}`)
+  }
+
+  if (webResults.length > 0) {
+    const webBlock = webResults
+      .map((r) => `- [Web: ${r.title}] (${r.url}): ${r.content?.substring(0, 220) || ''}`)
+      .join('\n')
+    sections.push(`Web search results:\n${webBlock}`)
+  }
+
+  if (sections.length === 0) {
+    return scope === 'docs'
+      ? `The user searched their local documents for "${query}", but no matching local excerpts were found. Briefly note that no matching local document excerpts were found and provide helpful general guidance in the same language as the query.`
+      : `Based on the query "${query}", please provide a concise, helpful answer in the same language as the query.`
+  }
+
+  return `User query: "${query}"\n\nPlease synthesize a clear, accurate answer grounded in the sources below (citing [Local: filename] or web source titles where relevant) in the exact same language as the user query:\n\n${sections.join('\n\n')}`
+}
+
+export function useSearch({
+  initialQuery = '',
+  selectedModel = '',
+  optimizeQuery = true,
+  searchScope = 'web',
+}: UseSearchOptions = {}): UseSearchReturn {
   const router = useRouter()
-  
+
   const [query, setQuery] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isOptimizing, setIsOptimizing] = useState(false)
@@ -50,332 +94,388 @@ export function useSearch({ initialQuery = '' }: UseSearchOptions = {}): UseSear
   const [isAiLoading, setIsAiLoading] = useState(false)
   const [aiResponse, setAiResponse] = useState('')
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [localResults, setLocalResults] = useState<LocalDocResult[]>([])
   const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([])
   const [isInitialized, setIsInitialized] = useState(false)
-  const searchAbortController = useRef<AbortController | null>(null)
-  const aiAbortController = useRef<AbortController | null>(null)
   const [hasSearched, setHasSearched] = useState(false)
   const [optimizedQuery, setOptimizedQuery] = useState('')
+  const [activeModel, setActiveModel] = useState('')
 
-  const handleSearch = useCallback(async (searchQuery: string, isInitialLoad = false) => {
-    const normalizedQuery = searchQuery.trim();
-    if (!normalizedQuery) {
-      setOptimizedQuery('');
-      setIsLoading(false);
-      setIsAiLoading(false);
-      setIsOptimizing(false);
-      setIsTransitioning(false);
-      return;
-    }
+  const searchAbortController = useRef<AbortController | null>(null)
+  const aiAbortController = useRef<AbortController | null>(null)
+  const recentSearchesRef = useRef<RecentSearch[]>([])
+  const lastExecutedSignatureRef = useRef<string>('')
 
-    setOptimizedQuery('');
-    setIsOptimizing(true);
-    setQuery(normalizedQuery);
+  useEffect(() => {
+    recentSearchesRef.current = recentSearches
+  }, [recentSearches])
 
-    if (!isInitialLoad) {
-      setHasSearched(true);
-    }
+  const handleSearch = useCallback(
+    async (
+      searchQuery: string,
+      opts: { isInitialLoad?: boolean; bypassCache?: boolean } = {}
+    ) => {
+      const normalizedQuery = searchQuery.trim()
+      if (!normalizedQuery) {
+        setOptimizedQuery('')
+        setIsLoading(false)
+        setIsAiLoading(false)
+        setIsOptimizing(false)
+        setIsTransitioning(false)
+        return
+      }
 
-    searchAbortController.current?.abort();
-    aiAbortController.current?.abort();
-    
-    const searchController = new AbortController();
-    const aiController = new AbortController();
-    searchAbortController.current = searchController;
-    aiAbortController.current = aiController;
+      const cacheOpts = {
+        model: selectedModel || undefined,
+        optimize: optimizeQuery,
+        scope: searchScope,
+      }
 
-    setIsLoading(true);
-    setIsOptimizing(true);
-    setIsTransitioning(true);
-    setIsAiLoading(true);
-    
-    try {
-      const cachedResult = getCachedResult(normalizedQuery);
-      if (cachedResult) {
-        if (searchController.signal.aborted) return;
-        
-        setSearchResults(cachedResult.results);
-        setAiResponse(cachedResult.aiResponse);
-        if (cachedResult.optimizedQuery) {
-          setOptimizedQuery(cachedResult.optimizedQuery);
-        }
-        setIsLoading(false);
-        setIsAiLoading(false);
-        setIsTransitioning(false);
-        
-        setTimeout(() => {
-          if (!searchController.signal.aborted) {
-            setIsOptimizing(false); // Optimizing ends after cache load and delay
+      const shouldOptimizeWeb = optimizeQuery && searchScope !== 'docs'
+
+      setOptimizedQuery('')
+      setAiResponse('')
+      setQuery(normalizedQuery)
+      setHasSearched(true)
+
+      searchAbortController.current?.abort()
+      aiAbortController.current?.abort()
+
+      const searchController = new AbortController()
+      const aiController = new AbortController()
+      searchAbortController.current = searchController
+      aiAbortController.current = aiController
+
+      setIsLoading(true)
+      setIsOptimizing(shouldOptimizeWeb)
+      setIsTransitioning(true)
+      setIsAiLoading(true)
+
+      try {
+        if (!opts.bypassCache) {
+          const cachedResult = getCachedResult(normalizedQuery, cacheOpts)
+          if (cachedResult) {
+            if (searchController.signal.aborted) return
+
+            setSearchResults(cachedResult.results || [])
+            setLocalResults(cachedResult.localResults || [])
+            setAiResponse(cachedResult.aiResponse)
+            setOptimizedQuery(cachedResult.optimizedQuery || '')
+            setActiveModel(cachedResult.model || selectedModel || '')
+            setIsLoading(false)
+            setIsAiLoading(false)
+            setIsTransitioning(false)
+            setIsOptimizing(false)
+
+            const updatedSearches = addToRecentSearches(normalizedQuery, recentSearchesRef.current)
+            setRecentSearches(updatedSearches)
+            return
           }
-        }, 500);
-        
-        const updatedSearches = addToRecentSearches(searchQuery, recentSearches);
-        setRecentSearches(updatedSearches);
-        return;
-      }
+        }
 
-      // Live search
-      const response = await fetch(`/api/searxng`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ query: normalizedQuery }),
-        signal: searchController.signal,
-      });
+        let fetchedWebResults: SearchResult[] = []
+        let fetchedLocalResults: LocalDocResult[] = []
+        let resolvedOptimizedQuery = normalizedQuery
+        let searchConfigError = ''
 
-      if (!response.ok) {
-        throw new Error(`Search API request failed with status: ${response.status}`);
-      }
+        const webPromise =
+          searchScope === 'web' || searchScope === 'both'
+            ? fetch('/api/searxng', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  query: normalizedQuery,
+                  optimize: optimizeQuery,
+                  model: selectedModel || undefined,
+                }),
+                signal: searchController.signal,
+              }).then(async (res) => {
+                const data = await res.json().catch(() => ({}))
+                if (!res.ok) {
+                  if (res.status === 503 && data?.error) {
+                    searchConfigError = data.error
+                    return { results: [], optimizedQuery: normalizedQuery }
+                  }
+                  throw new Error(data?.error || `Search API request failed with status: ${res.status}`)
+                }
+                return data as { results?: SearchResult[]; optimizedQuery?: string }
+              })
+            : Promise.resolve({ results: [] as SearchResult[], optimizedQuery: normalizedQuery })
 
-      if (searchController.signal.aborted) return;
+        const docsPromise =
+          searchScope === 'docs' || searchScope === 'both'
+            ? fetch('/api/docs/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: normalizedQuery, topK: 6 }),
+                signal: searchController.signal,
+              })
+                .then(async (res) => {
+                  if (!res.ok) return { results: [] as LocalDocResult[] }
+                  return (await res.json()) as { results?: LocalDocResult[] }
+                })
+                .catch(() => ({ results: [] as LocalDocResult[] }))
+            : Promise.resolve({ results: [] as LocalDocResult[] })
 
-      const data = await response.json();
-      setSearchResults(data.results || []);
-      if (data.optimizedQuery) {
-        setOptimizedQuery(data.optimizedQuery);
-      }
-      
-      const updatedSearches = addToRecentSearches(searchQuery, recentSearches);
-      setRecentSearches(updatedSearches);
+        const [webData, docsData] = await Promise.all([webPromise, docsPromise])
 
-      setIsLoading(false); // Search part is done loading
-      // setIsOptimizing(false) will be set before the AI summarization call
-      setIsTransitioning(false); // Allow UI to transition/show search results
+        if (searchController.signal.aborted) return
 
-      // AI call (summarization) starts after a short delay
-      setTimeout(async () => {
-        const constructedAiPrompt = `Based on the query "${data.optimizedQuery || normalizedQuery}" and the following search results, please provide a concise summary or insights:\n\n${(data.results || []).map((r: SearchResult) => `- ${r.title}: ${r.content?.substring(0, 150)}...`).join('\n')}`;
+        fetchedWebResults = webData.results || []
+        fetchedLocalResults = docsData.results || []
+        resolvedOptimizedQuery = webData.optimizedQuery || normalizedQuery
 
-        if (aiController.signal.aborted) return;
-        setIsOptimizing(false); // Transition from query optimization to AI summarization message
+        setSearchResults(fetchedWebResults)
+        setLocalResults(fetchedLocalResults)
+        setOptimizedQuery(
+          optimizeQuery && resolvedOptimizedQuery.toLowerCase() !== normalizedQuery.toLowerCase()
+            ? resolvedOptimizedQuery
+            : ''
+        )
+
+        const updatedSearches = addToRecentSearches(normalizedQuery, recentSearchesRef.current)
+        setRecentSearches(updatedSearches)
+
+        setIsLoading(false)
+        setIsOptimizing(false)
+        setIsTransitioning(false)
+
+        if (searchConfigError && searchScope === 'web') {
+          setAiResponse(searchConfigError)
+          setIsAiLoading(false)
+          return
+        }
+
+        // Trigger AI synthesis
+        const constructedAiPrompt = buildAiSynthesisPrompt(
+          normalizedQuery,
+          fetchedWebResults,
+          fetchedLocalResults,
+          searchScope
+        )
+
         try {
           const aiApiResponse = await fetch('/api/ollama', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt: constructedAiPrompt }),
+            body: JSON.stringify({
+              prompt: constructedAiPrompt,
+              model: selectedModel || undefined,
+            }),
             signal: aiController.signal,
-          });
+          })
 
           if (aiApiResponse.ok) {
-            const aiData = await aiApiResponse.json();
+            const aiData = await aiApiResponse.json()
             if (aiData.response && !aiController.signal.aborted) {
-              const cleanedResponse = cleanResponse(aiData.response);
-              setAiResponse(cleanedResponse);
+              const cleanedResponse = cleanResponse(aiData.response)
+              const usedModel = aiData.model || selectedModel || ''
+              setAiResponse(cleanedResponse)
+              setActiveModel(usedModel)
               cacheResults(
-                normalizedQuery, 
-                data.results || [], 
-                cleanedResponse, 
-                data.optimizedQuery || '' // Cache optimized query
-              );
+                normalizedQuery,
+                fetchedWebResults,
+                cleanedResponse,
+                optimizeQuery && resolvedOptimizedQuery !== normalizedQuery ? resolvedOptimizedQuery : '',
+                { ...cacheOpts, model: usedModel || cacheOpts.model },
+                fetchedLocalResults
+              )
             } else if (aiData.error && !aiController.signal.aborted) {
-              setAiResponse(aiData.error);
+              setAiResponse(aiData.error)
             }
           } else if (aiApiResponse.status === 503) {
             try {
-              const errorData = await aiApiResponse.json();
+              const errorData = await aiApiResponse.json()
               if (errorData.error && !aiController.signal.aborted) {
-                setAiResponse(errorData.error);
+                setAiResponse(errorData.error)
               } else if (!aiController.signal.aborted) {
-                setAiResponse("AI assistant is currently unavailable. Please check that your Ollama server is running and accessible.");
+                setAiResponse(
+                  'AI assistant is currently unavailable. Please check that your LLM server is running and accessible.'
+                )
               }
             } catch {
               if (!aiController.signal.aborted) {
-                setAiResponse("AI assistant is currently unavailable. Please check that your Ollama server is running and accessible.");
+                setAiResponse(
+                  'AI assistant is currently unavailable. Please check that your LLM server is running and accessible.'
+                )
               }
             }
           } else {
-            throw new Error(`AI request failed with status: ${aiApiResponse.status}`);
+            throw new Error(`AI request failed with status: ${aiApiResponse.status}`)
           }
         } catch (error) {
-          console.error('Error in AI request:', error);
-          if (!aiController.signal.aborted) {
-            setAiResponse("AI assistant is currently unavailable. This might be due to network issues or server timeout.");
-          }
+          if (aiController.signal.aborted) return
+          console.error('Error in AI request:', error)
+          setAiResponse(
+            'AI assistant is currently unavailable. This might be due to network issues or server timeout.'
+          )
         } finally {
           if (!aiController.signal.aborted) {
-            setIsAiLoading(false); // AI summarization is complete
-            // setIsOptimizing(false) was moved earlier
+            setIsAiLoading(false)
           }
         }
-      }, 100);
-
-    } catch (error) {
-      console.error('Search error:', error);
-      setIsLoading(false);
-      setIsAiLoading(false);
-      setIsOptimizing(false); // Ensure optimizing stops on search error
-      setIsTransitioning(false);
-      // Optionally set error messages for UI
-      // setAiResponse('Failed to fetch search results or AI summary.');
-    } finally {
-      // Main finally for the search try/catch.
-      // Most loading states are handled within the try or catch blocks, 
-      // or within the AI call's finally block.
-      // If searchController was aborted and not caught by earlier checks, 
-      // ensure loading states are reset.
-      if (searchController.signal.aborted) {
-        setIsLoading(false);
-        setIsAiLoading(false);
-        setIsOptimizing(false);
-        setIsTransitioning(false);
+      } catch (error) {
+        if (searchController.signal.aborted) return
+        console.error('Search error:', error)
+        setIsLoading(false)
+        setIsAiLoading(false)
+        setIsOptimizing(false)
+        setIsTransitioning(false)
+      } finally {
+        if (searchController.signal.aborted) {
+          setIsLoading(false)
+          setIsAiLoading(false)
+          setIsOptimizing(false)
+          setIsTransitioning(false)
+        }
       }
-    }
+    },
+    [selectedModel, optimizeQuery, searchScope]
+  )
 
-  }, [recentSearches])
-
-  // Handle initial query when hook is initialized
+  // Sync with URL query changes (handles initial load, subsequent Form searches, and browser Back/Forward!)
   useEffect(() => {
-    if (initialQuery && typeof initialQuery === 'string' && !hasSearched) {
-      setQuery(initialQuery)
-      setHasSearched(true)
-      handleSearch(initialQuery, true)
-    } else if (!initialQuery && hasSearched) {
+    const normalizedInitial =
+      typeof initialQuery === 'string'
+        ? initialQuery.trim()
+        : Array.isArray(initialQuery)
+          ? (initialQuery[0] || '').trim()
+          : ''
+
+    if (normalizedInitial) {
+      const signature = `${normalizedInitial}|${searchScope}`
+      if (lastExecutedSignatureRef.current !== signature) {
+        lastExecutedSignatureRef.current = signature
+        handleSearch(normalizedInitial, { isInitialLoad: true })
+      }
+    } else if (lastExecutedSignatureRef.current !== '' || hasSearched) {
+      lastExecutedSignatureRef.current = ''
+      searchAbortController.current?.abort()
+      aiAbortController.current?.abort()
       setQuery('')
       setSearchResults([])
+      setLocalResults([])
       setAiResponse('')
       setHasSearched(false)
       setOptimizedQuery('')
+      setIsLoading(false)
+      setIsAiLoading(false)
+      setIsOptimizing(false)
+      setIsTransitioning(false)
     }
-  }, [initialQuery, hasSearched, handleSearch])
+  }, [initialQuery, searchScope, hasSearched, handleSearch])
 
   const retryAi = useCallback(async () => {
-    if (query) {
-      setAiResponse('') // Clear the AI response first to show the container loading state
-      setIsAiLoading(true)
-      deduplicateRequest(
-        `ai-${query}`,
-        async () => {
+    if (!query) return
+
+    setAiResponse('')
+    setIsAiLoading(true)
+
+    aiAbortController.current?.abort()
+    const controller = new AbortController()
+    aiAbortController.current = controller
+
+    deduplicateRequest(`ai-${query}-${selectedModel}`, async () => {
+      try {
+        const prompt = buildAiSynthesisPrompt(query, searchResults, localResults, searchScope)
+        const response = await fetch('/api/ollama', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, model: selectedModel || undefined }),
+          signal: controller.signal,
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          if (data.response && !controller.signal.aborted) {
+            const cleanedResponse = cleanResponse(data.response)
+            const usedModel = data.model || selectedModel || ''
+            setAiResponse(cleanedResponse)
+            setActiveModel(usedModel)
+            cacheResults(
+              query,
+              searchResults,
+              cleanedResponse,
+              optimizedQuery,
+              { model: usedModel || undefined, optimize: optimizeQuery, scope: searchScope },
+              localResults
+            )
+          } else if (data.error && !controller.signal.aborted) {
+            setAiResponse(data.error)
+          }
+        } else if (response.status === 503) {
           try {
-            const prompt = `Based on the query "${optimizedQuery || query}" and the following search results, please provide a concise summary or insights:\n\n${searchResults.map((result) => `- ${result.title}: ${result.content?.substring(0, 150) || ''}...`).join('\n')}`
-            const response = await fetch('/api/ollama', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ prompt }),
-              signal: aiAbortController.current?.signal
-            })
-            
-            if (response.ok) {
-              const data = await response.json()
-              if (data.response && !aiAbortController.current?.signal.aborted) {
-                const cleanedResponse = cleanResponse(data.response)
-                setAiResponse(cleanedResponse)
-                cacheResults(query, searchResults, cleanedResponse)
-              } else if (data.error && !aiAbortController.current?.signal.aborted) {
-                // Handle graceful API error responses
-                setAiResponse(data.error)
-              }
-            } else if (response.status === 503) {
-              // Handle 503 responses which may contain graceful error messages
-              try {
-                const data = await response.json()
-                if (data.error && !aiAbortController.current?.signal.aborted) {
-                  setAiResponse(data.error)
-                } else if (!aiAbortController.current?.signal.aborted) {
-                  setAiResponse("AI assistant is currently unavailable. Please check that your Ollama server is running and accessible.")
-                }
-              } catch {
-                if (!aiAbortController.current?.signal.aborted) {
-                  setAiResponse("AI assistant is currently unavailable. Please check that your Ollama server is running and accessible.")
-                }
-              }
-            } else {
-              throw new Error(`AI request failed with status: ${response.status}`)
+            const data = await response.json()
+            if (!controller.signal.aborted) {
+              setAiResponse(
+                data.error ||
+                  'AI assistant is currently unavailable. Please check that your LLM server is running and accessible.'
+              )
             }
-          } catch (error) {
-            console.error('Error in AI request:', error)
-            if (!aiAbortController.current?.signal.aborted) {
-              setAiResponse("AI assistant is currently unavailable. This might be due to network issues or server timeout.")
-            }
-          } finally {
-            if (!aiAbortController.current?.signal.aborted) {
-              setIsAiLoading(false)
+          } catch {
+            if (!controller.signal.aborted) {
+              setAiResponse(
+                'AI assistant is currently unavailable. Please check that your LLM server is running and accessible.'
+              )
             }
           }
+        } else {
+          throw new Error(`AI request failed with status: ${response.status}`)
         }
-      )
-    }
-  }, [optimizedQuery, query, searchResults])
+      } catch (error) {
+        if (controller.signal.aborted) return
+        console.error('Error in AI request:', error)
+        setAiResponse(
+          'AI assistant is currently unavailable. This might be due to network issues or server timeout.'
+        )
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsAiLoading(false)
+        }
+      }
+    })
+  }, [query, searchResults, localResults, optimizedQuery, selectedModel, optimizeQuery, searchScope])
 
-  // Initialize state and handle navigation changes
+  // Initialize cache and recent searches on mount
   useEffect(() => {
-    // Clear expired cache on mount
     clearExpiredCache()
-    
-    // Load recent searches
     const savedSearches = loadRecentSearches()
     setRecentSearches(savedSearches)
-    
     setIsInitialized(true)
-  }, []) // Remove handleSearch dependency
-  
-  // Handle URL changes for back/forward navigation
-  useEffect(() => {
-    const handleRouteChange = () => {
-      const searchParams = new URLSearchParams(window.location.search)
-      const searchQuery = searchParams.get('q')
-      
-      if (searchQuery && searchQuery !== query) {
-        setQuery(searchQuery)
-        handleSearch(searchQuery)
-      } else if (!searchQuery) {
-        // Reset search state when navigating away from search
-        setQuery('')
-        setSearchResults([])
-        setAiResponse('')
-        setHasSearched(false)
-        setOptimizedQuery('')
-      }
-    }
-    
-    // Listen for route changes
-    window.addEventListener('popstate', handleRouteChange)
-    return () => window.removeEventListener('popstate', handleRouteChange)
-  }, [query, handleSearch])
-  
-  const handleRecentSearchClick = useCallback((searchQuery: string) => {
-    // Just navigate to the search URL - the search will be triggered by the URL change
-    const searchUrl = `/?q=${encodeURIComponent(searchQuery)}`
-    router.push(searchUrl, { scroll: false })
-  }, [router]) // Only depend on router
-  
-  const handleRemoveRecentSearch = useCallback((query: string) => {
-    const updatedSearches = removeRecentSearch(query, recentSearches)
+  }, [])
+
+  const handleRecentSearchClick = useCallback(
+    (searchQuery: string) => {
+      const searchUrl = `/?q=${encodeURIComponent(searchQuery)}`
+      router.push(searchUrl, { scroll: false })
+    },
+    [router]
+  )
+
+  const handleRemoveRecentSearch = useCallback((queryToRemove: string) => {
+    const updatedSearches = removeRecentSearch(queryToRemove, recentSearchesRef.current)
     setRecentSearches(updatedSearches)
-  }, [recentSearches]) // Only depend on recentSearches
-  
+  }, [])
+
   const handleClearRecentSearches = useCallback(() => {
-    setRecentSearches([])
-    clearRecentSearches()
-    
-    // Also clear any current search results and AI response
-    setSearchResults([])
-    setAiResponse('')
-    setQuery('')
-    setHasSearched(false)
-    
-    // Clear the URL search params
-    window.history.pushState({}, '', '/')
-    setOptimizedQuery('');
+    const cleared = clearRecentSearches()
+    setRecentSearches(cleared)
   }, [])
 
   return {
-    // State
     query,
+    optimizedQuery,
+    activeModel,
     isLoading,
     isOptimizing,
     isTransitioning,
     isAiLoading,
     aiResponse,
     searchResults,
+    localResults,
     recentSearches,
     isInitialized,
     hasSearched,
-    optimizedQuery,
-    
-    // Actions
     setQuery,
     handleSearch,
     handleRecentSearchClick,

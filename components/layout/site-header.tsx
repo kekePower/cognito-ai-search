@@ -16,7 +16,6 @@ export function SiteHeader() {
             href="/" 
             className="flex items-center gap-3 rounded-md text-foreground transition-colors hover:text-primary"
             onClick={() => {
-              window.history.replaceState({}, '', '/')
               localStorage.removeItem('currentSearchQuery')
             }}
           >

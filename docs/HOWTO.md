@@ -38,6 +38,20 @@ AI_RESPONSE_MAX_TOKENS=100
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
+### Optional Features Configuration
+
+- **OpenAI-Compatible Servers (vLLM, LM Studio, Open WebUI, llama.cpp):**
+  ```env
+  LLM_PROVIDER=openai
+  LLM_API_URL=http://127.0.0.1:8000/v1
+  LLM_API_KEY=your-optional-api-key
+  LLM_DEFAULT_MODEL=your-model-id
+  ```
+- **Local Document RAG:** Set `LOCAL_DOCS_DIR=/path/to/docs` (supports `.md`, `.txt`, `.pdf`, `.html`, `.json`, `.csv`). Add `LLM_EMBEDDING_MODEL=nomic-embed-text` for Hybrid Vector + BM25 search, or omit it for zero-setup BM25 keyword retrieval. Set `LOCAL_DOCS_UPLOAD=true` to allow uploading files from the browser UI.
+- **Deep AI Analysis:** Click **Deep Analyze** on any web search result to combine its extracted page content with the initial AI summary. Configure `DEEP_ANALYSIS_MAX_CHARS=8000` (default) and `ALLOW_PRIVATE_FETCH_URLS=false` (SSRF guard).
+- **Save to Memory (`mem0` or Webhook):** Set `MEM0_API_KEY` (and optional `MEM0_API_URL` / `MEM0_USER_ID`) or `MEMORY_WEBHOOK_URL` (with optional `MEMORY_WEBHOOK_SECRET`) to enable the **Save to Memory** button on summaries, follow-ups, and deep analyses.
+- **Browser Search Engine (OpenSearch):** Right-click your browser's address bar while on Cognito AI Search and choose **Add Cognito AI Search** (served dynamically from `/opensearch.xml`).
+
 ### Recommended Model Configuration
 
 For optimal performance in v1.2.0, we recommend:

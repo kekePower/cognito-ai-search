@@ -1,35 +1,44 @@
-import { SearchResult, CachedResult, RecentSearch } from './api/types'
+import { SearchResult, CachedResult, RecentSearch, LocalDocResult, SearchScope } from './api/types'
 
 // Cache management constants
 const CACHE_EXPIRY = 1000 * 60 * 30 // 30 minutes
 const MAX_RECENT_SEARCHES = 10
 
+export interface CacheKeyOptions {
+  model?: string
+  optimize?: boolean
+  scope?: SearchScope
+}
+
 /**
- * Generate a cache key for a search query
+ * Generate a cache key for a search query & active options
  */
-function getCacheKey(query: string): string {
-  return `search_cache_${query.trim().toLowerCase()}`
+function getCacheKey(query: string, options: CacheKeyOptions = {}): string {
+  const scope = options.scope || 'web'
+  const opt = options.optimize === false ? 'raw' : 'opt'
+  const model = (options.model || 'default').trim().toLowerCase()
+  return `search_cache_${scope}_${opt}_${model}_${query.trim().toLowerCase()}`
 }
 
 /**
  * Get cached search result
  */
-export function getCachedResult(query: string): CachedResult | null {
+export function getCachedResult(query: string, options: CacheKeyOptions = {}): CachedResult | null {
   if (typeof window === 'undefined') return null
-  
+
   try {
-    const cacheKey = getCacheKey(query)
+    const cacheKey = getCacheKey(query, options)
     const cacheString = localStorage.getItem(cacheKey)
     if (!cacheString) return null
-    
+
     const cache = JSON.parse(cacheString) as CachedResult
-    
+
     // Check if cache is expired
     if (Date.now() - cache.timestamp > CACHE_EXPIRY) {
       localStorage.removeItem(cacheKey)
       return null
     }
-    
+
     return cache
   } catch (error) {
     console.error('Error retrieving from cache:', error)
@@ -40,18 +49,27 @@ export function getCachedResult(query: string): CachedResult | null {
 /**
  * Cache search results
  */
-export function cacheResults(query: string, results: SearchResult[], aiResponse: string, optimizedQuery?: string): void {
+export function cacheResults(
+  query: string,
+  results: SearchResult[],
+  aiResponse: string,
+  optimizedQuery?: string,
+  options: CacheKeyOptions = {},
+  localResults?: LocalDocResult[]
+): void {
   if (typeof window === 'undefined') return
-  
+
   try {
-    const cacheKey = getCacheKey(query)
+    const cacheKey = getCacheKey(query, options)
     const cacheData: CachedResult = {
       results,
+      localResults,
       aiResponse,
       timestamp: Date.now(),
-      optimizedQuery // Add optimizedQuery to the cached data
+      optimizedQuery,
+      model: options.model,
     }
-    
+
     localStorage.setItem(cacheKey, JSON.stringify(cacheData))
   } catch (error) {
     console.error('Error caching results:', error)
@@ -63,12 +81,12 @@ export function cacheResults(query: string, results: SearchResult[], aiResponse:
  */
 export function clearExpiredCache(): void {
   if (typeof window === 'undefined') return
-  
+
   try {
     const keys = Object.keys(localStorage)
-    const cacheKeys = keys.filter(key => key.startsWith('search_cache_'))
-    
-    cacheKeys.forEach(key => {
+    const cacheKeys = keys.filter((key) => key.startsWith('search_cache_'))
+
+    cacheKeys.forEach((key) => {
       try {
         const cacheString = localStorage.getItem(key)
         if (cacheString) {
@@ -77,8 +95,7 @@ export function clearExpiredCache(): void {
             localStorage.removeItem(key)
           }
         }
-      } catch (error) {
-        // Remove corrupted cache entries
+      } catch {
         localStorage.removeItem(key)
       }
     })
@@ -92,14 +109,13 @@ export function clearExpiredCache(): void {
  */
 export function loadRecentSearches(): RecentSearch[] {
   if (typeof window === 'undefined') return []
-  
+
   try {
     const storedSearches = localStorage.getItem('recentSearches')
     if (storedSearches) {
       const searches = JSON.parse(storedSearches) as RecentSearch[]
-      // Filter out old searches (older than 30 days)
-      const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000)
-      return searches.filter(search => search.timestamp > thirtyDaysAgo)
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000
+      return searches.filter((search) => search.timestamp > thirtyDaysAgo)
     }
   } catch (error) {
     console.error('Failed to parse recent searches:', error)
@@ -112,7 +128,7 @@ export function loadRecentSearches(): RecentSearch[] {
  */
 export function saveRecentSearches(searches: RecentSearch[]): void {
   if (typeof window === 'undefined') return
-  
+
   try {
     localStorage.setItem('recentSearches', JSON.stringify(searches))
   } catch (error) {
@@ -124,26 +140,23 @@ export function saveRecentSearches(searches: RecentSearch[]): void {
  * Add a search to recent searches
  */
 export function addToRecentSearches(
-  query: string, 
+  query: string,
   currentSearches: RecentSearch[]
 ): RecentSearch[] {
   const normalizedQuery = query.trim()
   if (!normalizedQuery) return currentSearches
-  
-  // Remove any existing instances of this query
+
   const filteredSearches = currentSearches.filter(
     (search) => search.query.toLowerCase() !== normalizedQuery.toLowerCase()
   )
-  
-  // Add the new search to the beginning
+
   const updatedSearches = [
     { query: normalizedQuery, timestamp: Date.now() },
     ...filteredSearches,
   ].slice(0, MAX_RECENT_SEARCHES)
-  
-  // Save to localStorage
+
   saveRecentSearches(updatedSearches)
-  
+
   return updatedSearches
 }
 
@@ -151,30 +164,30 @@ export function addToRecentSearches(
  * Remove a recent search by query string
  */
 export function removeRecentSearch(
-  queryToRemove: string, 
+  queryToRemove: string,
   currentSearches: RecentSearch[]
 ): RecentSearch[] {
-  const normalizedQueryToRemove = queryToRemove.trim().toLowerCase();
+  const normalizedQueryToRemove = queryToRemove.trim().toLowerCase()
   const updatedSearches = currentSearches.filter(
     (search) => search.query.trim().toLowerCase() !== normalizedQueryToRemove
-  );
+  )
 
-  // Only save if something actually changed
   if (updatedSearches.length !== currentSearches.length) {
-    saveRecentSearches(updatedSearches);
-    
-    // Also remove the cached search result for this specific query
+    saveRecentSearches(updatedSearches)
+
     if (typeof window !== 'undefined') {
       try {
-        const cacheKey = getCacheKey(queryToRemove);
-        localStorage.removeItem(cacheKey);
+        const suffix = `_${normalizedQueryToRemove}`
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith('search_cache_') && key.endsWith(suffix))
+          .forEach((key) => localStorage.removeItem(key))
       } catch (error) {
-        console.error(`Error removing cached result for query '${queryToRemove}':`, error);
+        console.error(`Error removing cached result for query '${queryToRemove}':`, error)
       }
     }
   }
-  
-  return updatedSearches;
+
+  return updatedSearches
 }
 
 /**
@@ -182,13 +195,11 @@ export function removeRecentSearch(
  */
 export function clearRecentSearches(): RecentSearch[] {
   if (typeof window !== 'undefined') {
-    // Clear recent searches
     localStorage.removeItem('recentSearches')
-    
-    // Clear all cached search results
+
     const keys = Object.keys(localStorage)
-    const cacheKeys = keys.filter(key => key.startsWith('search_cache_'))
-    cacheKeys.forEach(key => localStorage.removeItem(key))
+    const cacheKeys = keys.filter((key) => key.startsWith('search_cache_'))
+    cacheKeys.forEach((key) => localStorage.removeItem(key))
   }
   return []
 }

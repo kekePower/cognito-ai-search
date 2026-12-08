@@ -20,11 +20,26 @@ services:
       # If they are other Docker containers, use their service names.
       - OLLAMA_API_URL=${OLLAMA_API_URL:-http://localhost:11434} # Default if not set in .env
       - SEARXNG_API_URL=${SEARXNG_API_URL:-http://localhost:8080} # Default if not set in .env
-      - DEFAULT_OLLAMA_MODEL=${DEFAULT_OLLAMA_MODEL:-phi4:mini}
+      - DEFAULT_OLLAMA_MODEL=${DEFAULT_OLLAMA_MODEL:-phi4-mini:3.8b-q8_0}
       - AI_RESPONSE_MAX_TOKENS=${AI_RESPONSE_MAX_TOKENS:-1200}
       - NODE_ENV=production
-      # The PORT env var for Next.js is implicitly handled by `next start` listening on 3000 by default
-      # and the `EXPOSE` in Dockerfile. The `package.json` start script `-H ::` makes it listen on IPv6.
+      # Optional: OpenAI-compatible backend (vLLM, LM Studio, Open WebUI, llama.cpp)
+      # - LLM_PROVIDER=openai
+      # - LLM_API_URL=http://host.docker.internal:8000/v1
+      # - LLM_API_KEY=
+      # - LLM_DEFAULT_MODEL=
+      # Optional: Local Document RAG
+      # - LOCAL_DOCS_DIR=/app/data/docs
+      # - LOCAL_DOCS_UPLOAD=false
+      # - LLM_EMBEDDING_MODEL=nomic-embed-text
+      # Optional: Memory / Vector DB export (mem0 or webhook)
+      # - MEM0_API_URL=https://api.mem0.ai/v1
+      # - MEM0_API_KEY=
+      # - MEM0_USER_ID=cognito-user
+      # - MEMORY_WEBHOOK_URL=
+      # - MEMORY_WEBHOOK_SECRET=
+    # volumes:
+    #   - ./data/docs:/app/data/docs
     networks:
       - cognito_network
     restart: unless-stopped

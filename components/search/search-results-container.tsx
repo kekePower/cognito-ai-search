@@ -1,40 +1,116 @@
-"use client"
+'use client'
 
-import AIResponseCard from "@/components/ai-response-card"
-import SearchResults from "@/components/search-results"
-import { SearchResult } from "@/lib/api/types"
+import { useEffect, useRef, useState } from 'react'
 import { Bot, Globe, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import AIResponseCard from '@/components/ai-response-card'
+import SearchResults from '@/components/search-results'
+import { FollowUpThread } from '@/components/followup-thread'
+import { DeepAnalysisPanel } from '@/components/deep-analysis-panel'
+import { LocalDocsResults } from '@/components/search/local-docs-results'
+import type {
+  DeepAnalysisResponse,
+  FollowUpTurn,
+  LocalDocResult,
+  SearchResult,
+} from '@/lib/api/types'
 
 interface SearchResultsContainerProps {
-  searchResults: SearchResult[];
-  aiResponse: string;
-  isAiLoading: boolean;
-  isOptimizing?: boolean; // Added
-  optimizedQuery?: string; // Added
-  onRetryAi?: () => void;
+  query: string
+  searchResults: SearchResult[]
+  localResults?: LocalDocResult[]
+  aiResponse: string
+  activeModel?: string
+  selectedModel?: string
+  isAiLoading: boolean
+  isOptimizing?: boolean
+  optimizedQuery?: string
+  memoryEnabled?: boolean
+  onRetryAi?: () => void
 }
 
 export function SearchResultsContainer({
+  query,
   searchResults,
+  localResults = [],
   aiResponse,
+  activeModel,
+  selectedModel,
   isAiLoading,
-  isOptimizing, // Added
-  optimizedQuery, // Added
+  isOptimizing,
+  optimizedQuery,
+  memoryEnabled = false,
   onRetryAi,
 }: SearchResultsContainerProps) {
-  // Detect if the AI response is an error message (excluding configuration errors which are handled above)
-  const isAiError = Boolean(aiResponse && (
-    aiResponse.includes("AI assistant is currently unavailable") ||
-    aiResponse.includes("network issues") ||
-    aiResponse.includes("server timeout") ||
-    aiResponse.includes("Error generating") ||
-    aiResponse.includes("failed to fetch") ||
-    aiResponse.includes("connection refused") ||
-    aiResponse.includes("timeout")
-  ) && !(
-    aiResponse.includes("configuration is incomplete") ||
-    aiResponse.includes("environment setup")
-  ))
+  const [followUpTurns, setFollowUpTurns] = useState<FollowUpTurn[]>([])
+  const [deepTarget, setDeepTarget] = useState<{ title: string; url: string } | null>(null)
+  const [deepLoading, setDeepLoading] = useState(false)
+  const [deepData, setDeepData] = useState<DeepAnalysisResponse | null>(null)
+  const [deepError, setDeepError] = useState<string | null>(null)
+  const deepPanelRef = useRef<HTMLDivElement>(null)
+
+  // Reset follow-up thread and deep analysis whenever a new top-level query runs
+  useEffect(() => {
+    setFollowUpTurns([])
+    setDeepTarget(null)
+    setDeepLoading(false)
+    setDeepData(null)
+    setDeepError(null)
+  }, [query])
+
+  const isAiError = Boolean(
+    aiResponse &&
+      (aiResponse.includes('AI assistant is currently unavailable') ||
+        aiResponse.includes('network issues') ||
+        aiResponse.includes('server timeout') ||
+        aiResponse.includes('Error generating') ||
+        aiResponse.includes('failed to fetch') ||
+        aiResponse.includes('connection refused') ||
+        aiResponse.includes('timeout')) &&
+      !(
+        aiResponse.includes('configuration is incomplete') ||
+        aiResponse.includes('environment setup')
+      )
+  )
+
+  const handleDeepAnalyze = async (result: SearchResult) => {
+    setDeepTarget({ title: result.title, url: result.url })
+    setDeepLoading(true)
+    setDeepData(null)
+    setDeepError(null)
+
+    setTimeout(() => {
+      deepPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }, 60)
+
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query,
+          existingAiResponse: isAiError ? undefined : aiResponse,
+          result: {
+            title: result.title,
+            url: result.url,
+            content: result.content,
+          },
+          model: selectedModel || undefined,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok || json.error) {
+        throw new Error(json.error || `Deep analysis failed (${res.status})`)
+      }
+      setDeepData(json as DeepAnalysisResponse)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to analyze this result'
+      setDeepError(message)
+      toast.error(message)
+    } finally {
+      setDeepLoading(false)
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -45,25 +121,40 @@ export function SearchResultsContainer({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-xl font-semibold text-foreground">
-                AI Analysis
-              </h3>
+              <h3 className="text-xl font-semibold text-foreground">AI Analysis</h3>
             </div>
             <p className="text-sm text-muted-foreground">Local summary and context</p>
           </div>
         </div>
-        
+
         <div>
           {aiResponse ? (
             <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220">
-              <AIResponseCard 
-                response={aiResponse} 
-                isAiLoading={isAiLoading} // Prop renamed in AIResponseCard
-                isOptimizing={isOptimizing} // Pass down
-                optimizedQuery={optimizedQuery} // Pass down
+              <AIResponseCard
+                query={query}
+                response={aiResponse}
+                model={activeModel || selectedModel}
+                isAiLoading={isAiLoading}
+                isOptimizing={isOptimizing}
+                optimizedQuery={optimizedQuery}
                 isError={isAiError}
+                memoryEnabled={memoryEnabled}
+                sourceUrls={searchResults.map((r) => r.url)}
                 onRegenerate={isAiError ? onRetryAi : undefined}
               />
+
+              {!isAiLoading && !isAiError && aiResponse.length > 20 && (
+                <FollowUpThread
+                  originalQuery={query}
+                  initialResponse={aiResponse}
+                  webResults={searchResults}
+                  localResults={localResults}
+                  selectedModel={selectedModel || activeModel}
+                  memoryEnabled={memoryEnabled}
+                  turns={followUpTurns}
+                  onTurnsChange={setFollowUpTurns}
+                />
+              )}
             </div>
           ) : isAiLoading ? (
             <div className="relative rounded-md border bg-muted p-6">
@@ -75,7 +166,31 @@ export function SearchResultsContainer({
           ) : null}
         </div>
       </div>
-      
+
+      {deepTarget && (
+        <div
+          ref={deepPanelRef}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220"
+        >
+          <DeepAnalysisPanel
+            query={query}
+            targetTitle={deepTarget.title}
+            targetUrl={deepTarget.url}
+            isLoading={deepLoading}
+            data={deepData}
+            error={deepError}
+            memoryEnabled={memoryEnabled}
+            onClose={() => {
+              setDeepTarget(null)
+              setDeepData(null)
+              setDeepError(null)
+            }}
+          />
+        </div>
+      )}
+
+      {localResults.length > 0 && <LocalDocsResults results={localResults} />}
+
       {searchResults.length > 0 && (
         <div className="surface-panel rounded-md p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-6">
@@ -84,16 +199,20 @@ export function SearchResultsContainer({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xl font-semibold text-foreground">
-                  Web Results
-                </h3>
+                <h3 className="text-xl font-semibold text-foreground">Web Results</h3>
               </div>
               <p className="text-sm text-muted-foreground">Results from SearXNG</p>
             </div>
           </div>
-          
+
           <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-220 overflow-visible">
-            <SearchResults results={searchResults} />
+            <SearchResults
+              results={searchResults}
+              query={query}
+              analyzingUrl={deepLoading ? deepTarget?.url || null : null}
+              activeAnalyzedUrl={deepTarget?.url || null}
+              onDeepAnalyze={handleDeepAnalyze}
+            />
           </div>
         </div>
       )}

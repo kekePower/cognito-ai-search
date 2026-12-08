@@ -1,26 +1,57 @@
 import { SearchResult, SearXNGResult } from './types'
 
+export interface FetchSearchOptions {
+  maxResults?: number
+  timeoutMs?: number
+  language?: string
+  acceptLanguage?: string
+}
+
 /**
  * Fetch search results from SearXNG
  */
 export async function fetchSearchResults(
   query: string,
   searxngApiUrl: string,
-  maxResults: number = 10,
-  timeoutMs: number = 30000
+  maxResultsOrOptions: number | FetchSearchOptions = 10,
+  timeoutMsArg: number = 30000
 ): Promise<SearchResult[]> {
+  const options: FetchSearchOptions =
+    typeof maxResultsOrOptions === 'number'
+      ? { maxResults: maxResultsOrOptions, timeoutMs: timeoutMsArg }
+      : maxResultsOrOptions
+
+  const maxResults = options.maxResults ?? 10
+  const timeoutMs = options.timeoutMs ?? 30000
+
   try {
-    const encodedQuery = encodeURIComponent(query)
-    const searchUrl = `${searxngApiUrl}/search?format=json&q=${encodedQuery}`
+    const baseUrl = searxngApiUrl.replace(/\/+$/, '')
+    const params = new URLSearchParams({
+      format: 'json',
+      q: query,
+    })
+
+    if (options.language && options.language.trim()) {
+      params.set('language', options.language.trim())
+    } else {
+      params.set('language', 'auto')
+    }
+
+    const searchUrl = `${baseUrl}/search?${params.toString()}`
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    }
+    if (options.acceptLanguage) {
+      headers['Accept-Language'] = options.acceptLanguage
+    }
+
     const response = await fetch(searchUrl, {
       method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
+      headers,
       signal: controller.signal,
       cache: 'no-store',
       next: { revalidate: 0 },
@@ -38,17 +69,20 @@ export async function fetchSearchResults(
     // Process the SearXNG response
     const results = data.results && Array.isArray(data.results)
       ? data.results
-          .map((result: SearXNGResult) => ({
+          .map((result: SearXNGResult & { parsed_url?: string[]; engine?: string; score?: number }) => ({
             title: result.title || 'No title',
             url: result.url || '#',
             content: result.content || result.snippet || 'No description available',
+            ...(result.parsed_url ? { parsed_url: result.parsed_url } : {}),
+            ...(result.engine ? { engine: result.engine } : {}),
+            ...(typeof result.score === 'number' ? { score: result.score } : {}),
           }))
           .slice(0, maxResults)
       : []
 
     return results
-  } catch (error: any) {
-    if (error.name === 'AbortError') {
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === 'AbortError') {
       throw new Error('Request to SearXNG timed out. Please check if the server is running and accessible.')
     }
     throw error
