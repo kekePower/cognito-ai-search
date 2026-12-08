@@ -986,39 +986,101 @@ export class MarkdownPDFGenerator {
   }
 
   /**
-   * Append a clean Referenced Sources section at the end of the PDF when URLs are supplied.
+   * Render Referenced Sources on its own dedicated final page, keeping each
+   * source title and URL grouped together so an entry never splits across pages.
    */
   private renderSourcesSection(sources: PDFSourceItem[]): void {
     const valid = sources.filter((s) => s.url && /^https?:\/\//i.test(s.url)).slice(0, 12)
     if (valid.length === 0) return
 
-    this.y += 2
-    this.renderHeading(2, 'Referenced Sources')
+    // Always place Referenced Sources on its own dedicated final page
+    this.doc.addPage()
+    this.y = this.marginTop + 1
+
+    this.renderHeading(1, 'Referenced Sources')
+    this.renderRichText(
+      `${valid.length} source${valid.length === 1 ? '' : 's'} consulted during this search — click any title to open.`,
+      {
+        fontSize: 8.8,
+        color: PALETTE.muted,
+        lineHeightFactor: 1.4,
+        afterSpace: 4.5,
+      }
+    )
+
+    const titleFontSize = 9.6
+    const urlFontSize = 7.8
+    const titleLineH = titleFontSize * PT_TO_MM * 1.48
+    const urlLineH = urlFontSize * PT_TO_MM * 1.38
+    const indentX = 9.5
+    const usableW = this.contentWidth - indentX - 3
 
     valid.forEach((src, idx) => {
       const label = sanitizePdfText(src.title?.trim() || src.url)
       const displayUrl = sanitizePdfText(src.url)
       const showUrlLine = Boolean(src.title?.trim() && src.title.trim() !== src.url)
-      this.renderRichText(`[${label}](${src.url})`, {
-        fontSize: 9.4,
-        color: PALETTE.body,
-        indentX: 8,
-        afterSpace: showUrlLine ? 0.3 : 1.6,
-        prefix: {
-          text: `${idx + 1}.`,
-          color: PALETTE.muted,
-          style: 'bold',
-          offsetX: 2,
-        },
+
+      const titleLines = this.layoutRichLines(`[${label}](${src.url})`, {
+        fontSize: titleFontSize,
+        maxWidth: usableW,
       })
+      const urlLines = showUrlLine
+        ? this.layoutRichLines(displayUrl, {
+            fontSize: urlFontSize,
+            maxWidth: usableW,
+          })
+        : []
+
+      const entryHeight =
+        titleLines.length * titleLineH +
+        (showUrlLine ? urlLines.length * urlLineH + 0.5 : 0) +
+        4.2
+
+      // Keep title + URL atomic so a source entry never splits across pages
+      this.ensureSpace(entryHeight)
+
+      const rowTop = this.y
+      // Warm numbered pill badge
+      const badgeW = 6.2
+      const badgeH = 4.6
+      const badgeY = rowTop - 3.3
+      this.doc.setFillColor(...PALETTE.stone)
+      this.doc.setDrawColor(...PALETTE.border)
+      this.doc.setLineWidth(0.2)
+      this.doc.roundedRect(this.marginX, badgeY, badgeW, badgeH, 1, 1, 'FD')
+
+      const numText = String(idx + 1)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.setFontSize(7.8)
+      this.doc.setTextColor(...PALETTE.primary)
+      const numW = this.doc.getTextWidth(numText)
+      this.doc.text(numText, this.marginX + (badgeW - numW) / 2, rowTop - 0.15)
+
+      this.renderRichText(`[${label}](${src.url})`, {
+        fontSize: titleFontSize,
+        color: PALETTE.body,
+        lineHeightFactor: 1.48,
+        indentX,
+        rightPad: 3,
+        afterSpace: showUrlLine ? 0.3 : 1.4,
+      })
+
       if (showUrlLine) {
         this.renderRichText(displayUrl, {
-          fontSize: 7.8,
+          fontSize: urlFontSize,
           color: PALETTE.muted,
-          indentX: 8,
-          lineHeightFactor: 1.35,
+          lineHeightFactor: 1.38,
+          indentX,
+          rightPad: 3,
           afterSpace: 1.6,
         })
+      }
+
+      if (idx < valid.length - 1) {
+        this.doc.setDrawColor(...PALETTE.border)
+        this.doc.setLineWidth(0.14)
+        this.doc.line(this.marginX + indentX, this.y, this.pageWidth - this.marginX, this.y)
+        this.y += 3.2
       }
     })
   }

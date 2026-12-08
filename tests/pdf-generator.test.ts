@@ -66,6 +66,7 @@ docker run -d \\
     })
 
     assert.equal(filename, 'cognito-ai-search-private-local-ai-search-in-2026.pdf')
+    assert.ok(doc.getNumberOfPages() >= 2, 'Referenced Sources should be placed on its own final page')
     const pdfBytes = doc.output('arraybuffer')
     assert.ok(pdfBytes.byteLength > 2000)
     const header = Buffer.from(pdfBytes.slice(0, 5)).toString('ascii')
