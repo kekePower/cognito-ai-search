@@ -42,7 +42,7 @@
     "@types/react-syntax-highlighter": "^15.5.13",
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.5.2",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   }
